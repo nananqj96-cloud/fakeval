@@ -3,7 +3,8 @@
 (() => {
   if (window.__aimMatchRuntime) return;
   const ROUND_SECONDS = 100, BUY_SECONDS = 20, SPIKE_SECONDS = 45;
-  const state = { active: false, round: 1, attack: true, score: [0, 0], credits: 800, phase: 'buy', left: BUY_SECONDS, planted: false, spikeLeft: SPIKE_SECONDS, held: 0, holdStart: 0, timer: 0, el: null };
+  const state = { active: false, round: 1, attack: true, score: [0, 0], credits: 800, phase: 'buy', left: BUY_SECONDS, planted: false, spikeLeft: SPIKE_SECONDS, held: 0, holdStart: 0, timer: 0, el: null, purchases: new Set(), loadout: [] };
+  const STORE = [['Vandal', 2900, 'RIFLE'], ['Phantom', 2900, 'RIFLE'], ['Guardian', 2250, 'RIFLE'], ['Operator', 4700, 'SNIPER'], ['Light Shields', 400, 'ARMOR'], ['Heavy Shields', 1000, 'ARMOR'], ['Spike', 0, 'OBJECTIVE']];
   const fmt = n => `${Math.floor(n / 60)}:${String(Math.max(0, Math.ceil(n % 60))).padStart(2, '0')}`;
   function mount() {
     if (state.el?.isConnected) return state.el;
@@ -23,7 +24,25 @@
     el.querySelector('.amh-action').innerHTML = `OPEN BUY MENU <kbd>B</kbd> <span>${state.credits} CR</span>`;
     el.querySelector('.amh-progress').classList.toggle('is-planted', state.phase === 'spike');
   }
-  function beginRound() { state.phase = 'buy'; state.left = BUY_SECONDS; state.planted = false; state.spikeLeft = SPIKE_SECONDS; paint(); }
+  function openBuy() {
+    if (!state.active || state.phase !== 'buy') return;
+    let panel = document.querySelector('.amh-store');
+    if (!panel) {
+      panel = document.createElement('aside'); panel.className = 'amh-store';
+      panel.innerHTML = '<header><div><small>ASCENT · BUY PHASE</small><h2>ARSENAL</h2></div><b class="amh-wallet"></b><button class="amh-close" aria-label="Close">×</button></header><div class="amh-stock"></div><footer>Purchases are per-round. Selected gear is recorded in this match loadout.</footer>';
+      panel.querySelector('.amh-close').onclick = () => panel.remove();
+      document.body.appendChild(panel);
+    }
+    panel.querySelector('.amh-wallet').textContent = `${state.credits} CR`;
+    panel.querySelector('.amh-stock').innerHTML = STORE.map(([name,cost,kind]) => {
+      const owned = state.purchases.has(name); return `<button class="amh-item ${owned?'is-owned':''}" data-name="${name}"><span class="amh-kind">${kind}</span><strong>${name}</strong><b>${cost ? `${cost} CR` : 'FREE'}</b><i>${owned?'PURCHASED':state.credits < cost?'NOT ENOUGH CREDITS':'BUY'}</i></button>`;
+    }).join('');
+    panel.querySelectorAll('.amh-item').forEach(button => button.onclick = () => {
+      const item = STORE.find(row => row[0] === button.dataset.name); if (!item || state.purchases.has(item[0]) || state.credits < item[1]) return;
+      state.credits -= item[1]; state.purchases.add(item[0]); state.loadout = [...state.purchases]; paint(); openBuy();
+    });
+  }
+  function beginRound() { state.phase = 'buy'; state.left = BUY_SECONDS; state.planted = false; state.spikeLeft = SPIKE_SECONDS; state.purchases.clear(); state.loadout = []; paint(); }
   function finish(winner, reason) {
     if (!state.active || state.phase === 'result') return;
     state.phase = 'result'; state.result = `${winner === 0 ? 'ALLY TEAM' : 'ENEMY TEAM'} WIN · ${reason}`;
@@ -53,5 +72,5 @@
     if (e.code === 'KeyE') { e.preventDefault(); action(); }
     if (e.code === 'KeyB' && state.phase === 'buy') { e.preventDefault(); window.__aimMatchRuntime?.openBuy?.(); }
   }, true);
-  window.__aimMatchRuntime = { start, stop, action, state, openBuy: null };
+  window.__aimMatchRuntime = { start, stop, action, state, openBuy };
 })();

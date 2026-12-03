@@ -280,6 +280,7 @@
     }
 
     bar.appendChild(accountControl());
+    window.__aimMatchMode?.render(bar);
 
     // quick-start-removed-v1 (user, 14 Nov 2026): no Quick start button in the top bar.
     if (false && quickStart) {

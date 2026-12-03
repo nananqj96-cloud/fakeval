@@ -1,0 +1,837 @@
+{
+  "item": {
+    "createTime": "2026-09-25 16:49:53",
+    "description": "Five allied agents and five defending agents on the real Ascent map. Uses open-aim 3D bots and the existing Vandal loadout.",
+    "docBytes": 4206,
+    "featured": false,
+    "mapId": "ascent",
+    "name": "Ascent 5v5 Match \u2014 3D roster",
+    "parSeconds": null,
+    "playCount": 0,
+    "sceneKey": "set-f17e0b092a41c601",
+    "shareCode": "f17e0b092a41c601",
+    "sort": -20,
+    "status": 1,
+    "type": "aim",
+    "updateTime": "2026-09-25 21:25:37"
+  },
+  "scene": {
+    "authorNickname": "Chappie",
+    "authorUid": "a5c9d893e1694a7cb637f55d60e6ca59",
+    "blockCount": 2,
+    "createTime": "2026-09-25 16:49:53",
+    "description": "60 seconds. Bots shoot back.",
+    "doc": {
+      "schemaVersion": 2,
+      "meta": {
+        "id": "arena-5v5-ascent",
+        "name": "Ascent 5v5 Match",
+        "seed": 4176812,
+        "createdAt": 0
+      },
+      "environment": {
+        "skyColor": "#111820",
+        "fogNear": 14,
+        "fogFar": 33,
+        "ambientIntensity": 1.55,
+        "keyLightIntensity": 2.2,
+        "fogEnabled": false,
+        "map": "ascent"
+      },
+      "blocks": [
+        {
+          "id": "ground",
+          "shape": "plane",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "size": {
+            "x": 40,
+            "y": 0.4,
+            "z": 45
+          },
+          "color": "#18222b",
+          "collidable": true
+        },
+        {
+          "id": "block-1",
+          "shape": "box",
+          "position": {
+            "x": -29.5,
+            "y": 6.5,
+            "z": -44.4
+          },
+          "rotationY": 0,
+          "size": {
+            "x": 1,
+            "y": 5,
+            "z": 10
+          },
+          "color": "#3a4753",
+          "collidable": true,
+          "bulletCollidable": false,
+          "transparent": true
+        }
+      ],
+      "playerSpawn": {
+        "position": {
+          "x": -31,
+          "y": 4.00000033841821,
+          "z": -44.7
+        },
+        "yaw": 1.5707963267948966
+      },
+      "spawners": [
+        {
+          "id": "fv-spawn-1",
+          "name": "Ally Sage",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-1",
+          "position": {
+            "x": -31,
+            "y": 4,
+            "z": -44
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-2",
+          "name": "Ally Sova",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-2",
+          "position": {
+            "x": -34,
+            "y": 4,
+            "z": -42
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-3",
+          "name": "Ally Brim",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-3",
+          "position": {
+            "x": -28,
+            "y": 4,
+            "z": -42
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-4",
+          "name": "Ally Cypher",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-4",
+          "position": {
+            "x": -34,
+            "y": 4,
+            "z": -47
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-5",
+          "name": "Enemy Jett",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-5",
+          "position": {
+            "x": -49,
+            "y": 4,
+            "z": -47
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-6",
+          "name": "Enemy Omen",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-6",
+          "position": {
+            "x": -51,
+            "y": 4,
+            "z": -63
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-7",
+          "name": "Enemy Killjoy",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-7",
+          "position": {
+            "x": -44,
+            "y": 4,
+            "z": -65
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-8",
+          "name": "Enemy Raze",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-8",
+          "position": {
+            "x": -58,
+            "y": 4,
+            "z": 20
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        },
+        {
+          "id": "fv-spawn-9",
+          "name": "Enemy Phoenix",
+          "kind": "fixed",
+          "actorTemplateId": "fv-bot-9",
+          "position": {
+            "x": -75,
+            "y": 4,
+            "z": 23
+          },
+          "size": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "faceTarget": true,
+          "groundSnap": true,
+          "maxAlive": 1,
+          "spawnDelay": [
+            0.2,
+            0.35
+          ]
+        }
+      ],
+      "actors": [
+        {
+          "id": "fv-bot-1",
+          "name": "SAGE \u00b7 Ally",
+          "team": "ALLY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "sage",
+            "weapon": "vandal"
+          },
+          "color": "#4b9ee8",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -31,
+                  "y": 4,
+                  "z": -44
+                },
+                {
+                  "x": -45,
+                  "y": 4,
+                  "z": -12
+                },
+                {
+                  "x": -51,
+                  "y": 4,
+                  "z": -34
+                }
+              ],
+              "loop": true,
+              "speed": 2.5,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-2",
+          "name": "SOVA \u00b7 Ally",
+          "team": "ALLY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "sova",
+            "weapon": "vandal"
+          },
+          "color": "#4b9ee8",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -34,
+                  "y": 4,
+                  "z": -42
+                },
+                {
+                  "x": -45,
+                  "y": 4,
+                  "z": -12
+                },
+                {
+                  "x": -59,
+                  "y": 4,
+                  "z": -11
+                }
+              ],
+              "loop": true,
+              "speed": 2.5,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-3",
+          "name": "BRIM \u00b7 Ally",
+          "team": "ALLY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "brim",
+            "weapon": "vandal"
+          },
+          "color": "#4b9ee8",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -28,
+                  "y": 4,
+                  "z": -42
+                },
+                {
+                  "x": -45,
+                  "y": 4,
+                  "z": -12
+                },
+                {
+                  "x": -47,
+                  "y": 4,
+                  "z": -53
+                }
+              ],
+              "loop": true,
+              "speed": 2.5,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-4",
+          "name": "CYPHER \u00b7 Ally",
+          "team": "ALLY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "cypher",
+            "weapon": "vandal"
+          },
+          "color": "#4b9ee8",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -34,
+                  "y": 4,
+                  "z": -47
+                },
+                {
+                  "x": -45,
+                  "y": 4,
+                  "z": -12
+                },
+                {
+                  "x": -73,
+                  "y": 4,
+                  "z": -11
+                }
+              ],
+              "loop": true,
+              "speed": 2.5,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-5",
+          "name": "JETT \u00b7 Enemy",
+          "team": "ENEMY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "jett",
+            "weapon": "vandal"
+          },
+          "color": "#ff4655",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -49,
+                  "y": 4,
+                  "z": -47
+                },
+                {
+                  "x": -55,
+                  "y": 4,
+                  "z": -48
+                },
+                {
+                  "x": -49,
+                  "y": 4,
+                  "z": -47
+                }
+              ],
+              "loop": true,
+              "speed": 1.9,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.8
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 6,
+              "maxRangeM": 80,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-6",
+          "name": "OMEN \u00b7 Enemy",
+          "team": "ENEMY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "omen",
+            "weapon": "vandal"
+          },
+          "color": "#ff4655",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -51,
+                  "y": 4,
+                  "z": -63
+                },
+                {
+                  "x": -58,
+                  "y": 4,
+                  "z": -57
+                },
+                {
+                  "x": -51,
+                  "y": 4,
+                  "z": -63
+                }
+              ],
+              "loop": true,
+              "speed": 1.9,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.8
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 6,
+              "maxRangeM": 80,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-7",
+          "name": "KILLJOY \u00b7 Enemy",
+          "team": "ENEMY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "killjoy",
+            "weapon": "vandal"
+          },
+          "color": "#ff4655",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -44,
+                  "y": 4,
+                  "z": -65
+                },
+                {
+                  "x": -47,
+                  "y": 4,
+                  "z": -60
+                },
+                {
+                  "x": -44,
+                  "y": 4,
+                  "z": -65
+                }
+              ],
+              "loop": true,
+              "speed": 1.9,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.8
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 6,
+              "maxRangeM": 80,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-8",
+          "name": "RAZE \u00b7 Enemy",
+          "team": "ENEMY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "raze",
+            "weapon": "vandal"
+          },
+          "color": "#ff4655",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -58,
+                  "y": 4,
+                  "z": 20
+                },
+                {
+                  "x": -68,
+                  "y": 4,
+                  "z": 23
+                },
+                {
+                  "x": -58,
+                  "y": 4,
+                  "z": 20
+                }
+              ],
+              "loop": true,
+              "speed": 1.9,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.8
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 6,
+              "maxRangeM": 80,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fv-bot-9",
+          "name": "PHOENIX \u00b7 Enemy",
+          "team": "ENEMY",
+          "body": {
+            "shape": "humanoid",
+            "headSize": 1,
+            "bodyWidth": 0.44,
+            "bodyHeight": 0,
+            "look": "phoenix",
+            "weapon": "vandal"
+          },
+          "color": "#ff4655",
+          "health": 150,
+          "behaviors": [
+            {
+              "kind": "path",
+              "waypoints": [
+                {
+                  "x": -75,
+                  "y": 4,
+                  "z": 23
+                },
+                {
+                  "x": -68,
+                  "y": 4,
+                  "z": 19
+                },
+                {
+                  "x": -75,
+                  "y": 4,
+                  "z": 23
+                }
+              ],
+              "loop": true,
+              "speed": 1.9,
+              "counterStrafe": true
+            },
+            {
+              "kind": "respawn",
+              "delay": [
+                0.4,
+                0.9
+              ],
+              "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.8
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 6,
+              "maxRangeM": 80,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
+            }
+          ]
+        }
+      ],
+      "rules": {
+        "duration": 600,
+        "scoring": "clicking",
+        "weapon": "vandal",
+        "playerMovable": true,
+        "fireMode": "hold",
+        "playerDeath": "endRound"
+      },
+      "dispatchers": []
+    },
+    "name": "Hard-Ascent \u2014 A Main attack, pre-aim",
+    "playCount": 693085,
+    "sceneHash": "9266451966ff80fc",
+    "sceneKey": "set-87a361b2c17e0042",
+    "schemaVersion": 2,
+    "shareCode": "f17e0b092a41c601",
+    "updateTime": "2026-09-25 21:25:37"
+  }
+}

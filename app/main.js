@@ -92,6 +92,7 @@ const THEME_CSS = fs.readFileSync(path.join(__dirname, "theme-esports.css"), "ut
 // Offline only: hides sign-in, leaderboards, cloud sync and the site's play counts.
 const OFFLINE_CSS = fs.readFileSync(path.join(__dirname, "offline.css"), "utf-8");
 // Moves the lobby sidebar (Quick start, Favorites, Creator, Manual) into the top bar.
+const MATCH_MODE_JS = fs.readFileSync(path.join(__dirname, "match-mode.js"), "utf-8");
 const LOBBY_BAR_JS = fs.readFileSync(path.join(__dirname, "lobby-bar.js"), "utf-8");
 const FRAME_METER_JS = fs.readFileSync(path.join(__dirname, "frame-meter.js"), "utf-8");
 // In-game agent picker (N): Jett or Neon, restarts the round with the pick.
@@ -190,6 +191,7 @@ const UI_SCRIPTS = [
   // test tool; installed builds leave it out.
   ...(app.isPackaged ? [] : [["DETAILED PERFORMANCE", "import('/local/performance-meter.mjs').catch(error => console.error('Performance meter:', error));"]]),
   ["VIDEO SETTINGS", VIDEO_SETTINGS_JS],
+  ["MATCH MODE", MATCH_MODE_JS],
   ["LOBBY BAR", LOBBY_BAR_JS],
   ["COLLECTION", COLLECTION_JS],
   ["TARGET WORKSHOP", TARGET_WORKSHOP_JS],

@@ -281,6 +281,13 @@
 
     bar.appendChild(accountControl());
     window.__aimMatchMode?.render(bar);
+    const homeButton = document.createElement("button");
+    homeButton.type = "button";
+    homeButton.className = "es-bar-btn es-bar-match-home";
+    homeButton.title = "Return to the 5v5 home screen";
+    homeButton.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span>5v5 Home</span>';
+    homeButton.addEventListener("click", () => { window.__aimCloseCollection?.(); window.__aimMatchHome?.show(); });
+    bar.appendChild(homeButton);
 
     // quick-start-removed-v1 (user, 14 Nov 2026): no Quick start button in the top bar.
     if (false && quickStart) {

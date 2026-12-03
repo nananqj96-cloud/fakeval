@@ -154,7 +154,7 @@
     const fam = cur.family ? w.skins.filter((s) => s.family === cur.family) : [];
     const isOn = cur.id === on;
     page.innerHTML = `
-      <div class="es-col-head"><span class="es-col-kicker">Collection</span><h1>${w.label}</h1>
+      <div class="es-col-head"><button type="button" class="es-col-back">← BACK TO 5V5 HOME</button><span class="es-col-kicker">Collection</span><h1>${w.label}</h1>
         <p>${w.skins.length} skin${w.skins.length === 1 ? "" : "s"} · applied the next time you start a round</p></div>
       <div class="es-col-stage"><img class="es-col-hero" alt="" src="${IMG(w.id, cur.id)}" decoding="async"></div>
       <div class="es-col-info">
@@ -179,6 +179,7 @@
   function onPageClick(e) {
     const t = e.target.closest("button");
     if (!t || !page.contains(t)) return;
+    if (t.classList.contains("es-col-back")) { close(); window.__aimMatchHome?.show(); return; }
     const w = WEAPONS.find((x) => x.id === state.weapon);
     if (t.dataset.weapon) { state.weapon = t.dataset.weapon; state.preview = null; render(); return; }
     if (t.dataset.skin) { state.preview = t.dataset.skin; render(); return; }
@@ -206,6 +207,7 @@
     deactivated = null;
   }
   window.__aimOpenCollection = open;
+  window.__aimCloseCollection = close;
 
   function mountTab() {
     const nav = document.querySelector(".hall-topnav .hall-tabs");
@@ -216,7 +218,7 @@
     tabButton.type = "button";
     tabButton.className = "hall-tab es-col-tab";
     tabButton.textContent = "Collection";
-    tabButton.addEventListener("click", (e) => { e.stopPropagation(); page ? close() : open(); });
+    tabButton.addEventListener("click", (e) => { e.stopPropagation(); if (page) { close(); window.__aimMatchHome?.show(); } else open(); });
     nav.insertBefore(tabButton, settings || null);
     // any other tab closes the Collection
     nav.addEventListener("click", (e) => { if (e.target.closest(".hall-tab") && !e.target.closest(".es-col-tab")) close(); }, true);

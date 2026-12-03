@@ -3,12 +3,14 @@
 const fs = require("fs");
 const path = require("path");
 
+// Engine-space spawn points use each map's Attacker spawn callout from
+// site/aim-maps/<map>.minimap.json; retain each draft's known floor height.
 const MAPS = {
-  haven: { id: "triad", label: "Haven", spawn: [-19, 3, -15], adapter: "haven" },
-  sunset: { id: "juliett", label: "Sunset", spawn: [-6.6, 8, 41.3], adapter: "split" },
-  lotus: { id: "jam", label: "Lotus", spawn: [18.4, 8, -21.5], adapter: "split" },
-  ascent: { id: "ascent", label: "Ascent", spawn: [-40, 3, -20], adapter: "ascent" },
-  split: { id: "bonsai", label: "Split", spawn: [-40, 3, -20], adapter: "split" },
+  haven: { id: "triad", label: "Haven", spawn: [-26.43, 3, -17.42], adapter: "haven" },
+  sunset: { id: "juliett", label: "Sunset", spawn: [-4, 8, 60.25], adapter: "split" },
+  lotus: { id: "jam", label: "Lotus", spawn: [7.77, 8, -14.01], adapter: "split" },
+  ascent: { id: "ascent", label: "Ascent", spawn: [0.5, 3, -0.6], adapter: "ascent" },
+  split: { id: "bonsai", label: "Split", spawn: [0.6, 3, -19.02], adapter: "split" },
   bind: { id: "duality", label: "Bind", spawn: [0.78, 1, -1.62], adapter: "split" },
 };
 const ORDER = ["haven", "sunset", "lotus", "ascent", "split", "bind"];

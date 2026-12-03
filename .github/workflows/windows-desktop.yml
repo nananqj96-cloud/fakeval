@@ -1,0 +1,62 @@
+name: Windows desktop build
+
+on:
+  push:
+    branches:
+      - main
+      - arena/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install desktop build dependencies
+        run: npm ci
+        working-directory: app
+
+      - name: Build portable and installer executables
+        run: npm run build
+        working-directory: app
+
+      - name: Generate executable checksums
+        shell: pwsh
+        run: |
+          Get-FileHash app/dist/openVaim.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim.exe" } | Set-Content app/dist/openVaim-portable.sha256
+          Get-FileHash app/dist/openVaim-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim-Setup.exe" } | Set-Content app/dist/openVaim-installer.sha256
+
+      - name: Upload portable app
+        uses: actions/upload-artifact@v4
+        with:
+          name: openVaim-5v5-portable-Windows
+          path: |
+            app/dist/openVaim.exe
+            app/dist/openVaim-portable.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: openVaim-5v5-installer-Windows
+          path: |
+            app/dist/openVaim-Setup.exe
+            app/dist/openVaim-installer.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

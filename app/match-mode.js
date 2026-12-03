@@ -32,7 +32,7 @@
         await wait(150);
       }
       if (label) label.textContent = "5v5 Match";
-      window.alert("The 3D match scene did not appear in the Training list. Restart openVaim to rebuild its scenario list, then try again.");
+      window.alert("The Ascent 5v5 scene is not available yet. Return to 5v5 Home and try again; restarting the original OpenVaim lobby is not required.");
     } finally {
       busy = false;
       if (label && label.isConnected) label.textContent = "5v5 Match";

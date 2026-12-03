@@ -3367,6 +3367,8 @@ html[data-aim-local]:not(#es) body .hall-dialog .sd[data-tab="crosshair"] .hall-
 }
 body:has(.al-trainer-shell.al-session-active) .es-col { display: none !important; }
 .es-col-head { grid-column: 1 / 3; grid-row: 1; padding: 24px 36px 0; }
+.es-col-back { margin: 0 0 14px; padding: 7px 10px; border: 1px solid #ffffff28; background: #11151a; color: #e7e9ec; font: 700 10px/1.2 var(--es-head); letter-spacing: .1em; cursor: pointer; }
+.es-col-back:hover { border-color: #ff4655; color: #fff; }
 .es-col-kicker { display: inline-flex; align-items: center; gap: 8px; font: 600 12px/1 var(--es-head); letter-spacing: .12em; text-transform: uppercase; color: var(--es-muted, #9aa1ae); }
 .es-col-kicker::before { content: ""; width: 4px; height: 12px; background: var(--es-red, #ff4655); transform: skewX(-14deg); }
 .es-col-head h1 { margin: 12px 0 0; font: 700 34px/1 var(--es-head); text-transform: uppercase; letter-spacing: .02em; }

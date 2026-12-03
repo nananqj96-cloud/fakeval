@@ -2,7 +2,7 @@
   "item": {
     "createTime": "2026-09-25 16:49:53",
     "description": "Five allied agents and five defending agents on the real Ascent map. Uses open-aim 3D bots and the existing Vandal loadout.",
-    "docBytes": 7883,
+    "docBytes": 7813,
     "featured": false,
     "mapId": "ascent",
     "name": "Ascent 5v5 Match \u2014 3D roster",
@@ -41,9 +41,9 @@
       "blocks": [],
       "playerSpawn": {
         "position": {
-          "x": -31,
-          "y": 4.00000033841821,
-          "z": -44.7
+          "x": 0.5,
+          "y": 4,
+          "z": -0.6
         },
         "yaw": 1.5707963267948966
       },
@@ -54,9 +54,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-1",
           "position": {
-            "x": -31,
+            "x": -1,
             "y": 4,
-            "z": -44
+            "z": -1.4
           },
           "size": {
             "x": 0,
@@ -78,9 +78,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-2",
           "position": {
-            "x": -34,
+            "x": 0,
             "y": 4,
-            "z": -42
+            "z": -1.6
           },
           "size": {
             "x": 0,
@@ -102,9 +102,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-3",
           "position": {
-            "x": -28,
+            "x": 1,
             "y": 4,
-            "z": -42
+            "z": -1.4
           },
           "size": {
             "x": 0,
@@ -126,9 +126,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-4",
           "position": {
-            "x": -34,
+            "x": 0,
             "y": 4,
-            "z": -47
+            "z": 0.4
           },
           "size": {
             "x": 0,
@@ -285,9 +285,9 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -31,
+                  "x": -1,
                   "y": 4,
-                  "z": -44
+                  "z": -1.4
                 },
                 {
                   "x": -30,
@@ -359,9 +359,9 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -34,
+                  "x": 0,
                   "y": 4,
-                  "z": -42
+                  "z": -1.6
                 },
                 {
                   "x": -21,
@@ -438,9 +438,9 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -28,
+                  "x": 1,
                   "y": 4,
-                  "z": -42
+                  "z": -1.4
                 },
                 {
                   "x": -59,
@@ -507,9 +507,9 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -34,
+                  "x": 0,
                   "y": 4,
-                  "z": -47
+                  "z": 0.4
                 },
                 {
                   "x": -45,
@@ -597,7 +597,7 @@
                 }
               ],
               "loop": true,
-              "speed": 2.0,
+              "speed": 2,
               "counterStrafe": true
             },
             {
@@ -666,7 +666,7 @@
                 }
               ],
               "loop": true,
-              "speed": 2.0,
+              "speed": 2,
               "counterStrafe": true
             },
             {
@@ -730,7 +730,7 @@
                 }
               ],
               "loop": true,
-              "speed": 2.0,
+              "speed": 2,
               "counterStrafe": true
             },
             {
@@ -794,7 +794,7 @@
                 }
               ],
               "loop": true,
-              "speed": 2.0,
+              "speed": 2,
               "counterStrafe": true
             },
             {
@@ -858,7 +858,7 @@
                 }
               ],
               "loop": true,
-              "speed": 2.0,
+              "speed": 2,
               "counterStrafe": true
             },
             {

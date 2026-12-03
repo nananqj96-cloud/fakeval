@@ -205,7 +205,3 @@ MIT licensed. Built with <a href="https://www.electronjs.org">Electron</a> and <
 A personal project for testing, not affiliated with or endorsed by Riot Games.
 VALORANT and its maps belong to Riot Games.
 </sub>
-
-## Local Tactical Match (experimental)
-
-This fork starts with a local launcher that offers an experimental top-down 5v5 CPU match, a skin inventory, and local-only ESP/aim-assist controls (**Insert** opens the cheat panel). The match uses the bundled map previews and existing collection images; **Open Original Aim Trainer** launches the upstream Three.js trainer with its bundled 3D maps. See [docs/tactical-match.md](docs/tactical-match.md) for controls and the current simulation limits.

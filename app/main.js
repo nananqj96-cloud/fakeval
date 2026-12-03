@@ -48,7 +48,7 @@ function pickPort() {
 const PORT = pickPort();
 const HOST = "127.0.0.1";
 const ORIGIN = `http://localhost:${PORT}`;
-const START_PATH = "/tactical/index.html";
+const START_PATH = "/aim";
 const SELF_NAME = "__self__"; // used when a URL path is both a file and a folder
 
 // folder-rename-v1 (14 Nov 2026): base/ = the original open-aim website files (bottom layer);

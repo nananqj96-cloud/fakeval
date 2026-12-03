@@ -93,6 +93,8 @@ const THEME_CSS = fs.readFileSync(path.join(__dirname, "theme-esports.css"), "ut
 const OFFLINE_CSS = fs.readFileSync(path.join(__dirname, "offline.css"), "utf-8");
 // Moves the lobby sidebar (Quick start, Favorites, Creator, Manual) into the top bar.
 const MATCH_MODE_JS = fs.readFileSync(path.join(__dirname, "match-mode.js"), "utf-8");
+const MATCH_RUNTIME_JS = fs.readFileSync(path.join(__dirname, "match-runtime.js"), "utf-8");
+const MATCH_RUNTIME_CSS = fs.readFileSync(path.join(__dirname, "match-runtime.css"), "utf-8");
 const LOBBY_BAR_JS = fs.readFileSync(path.join(__dirname, "lobby-bar.js"), "utf-8");
 const FRAME_METER_JS = fs.readFileSync(path.join(__dirname, "frame-meter.js"), "utf-8");
 // In-game agent picker (N): Jett or Neon, restarts the round with the pick.
@@ -191,6 +193,7 @@ const UI_SCRIPTS = [
   // test tool; installed builds leave it out.
   ...(app.isPackaged ? [] : [["DETAILED PERFORMANCE", "import('/local/performance-meter.mjs').catch(error => console.error('Performance meter:', error));"]]),
   ["VIDEO SETTINGS", VIDEO_SETTINGS_JS],
+  ["MATCH RUNTIME", MATCH_RUNTIME_JS],
   ["MATCH MODE", MATCH_MODE_JS],
   ["LOBBY BAR", LOBBY_BAR_JS],
   ["COLLECTION", COLLECTION_JS],
@@ -221,7 +224,7 @@ const UI_SCRIPT_BATCH = UI_SCRIPTS.map(([name, source]) => uiScriptRun(name, sou
 // site's own green one. The game window is left alone (it adds these itself, see createWindow);
 // it is recognised by "Electron" in its user agent. Desktop-only features still need the game window.
 const noCloseTag = (text, tag) => text.replace(new RegExp(`</${tag}`, "gi"), `<\\/${tag}`);
-const BROWSER_HEAD = `<style id="aim-browser-theme">${noCloseTag([HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS].join("\n"), "style")}</style>`;
+const BROWSER_HEAD = `<style id="aim-browser-theme">${noCloseTag([HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS, MATCH_RUNTIME_CSS].join("\n"), "style")}</style>`;
 const BROWSER_BODY = `<script>${noCloseTag(STARTUP_SCREEN_RUN, "script")}</script><script>${noCloseTag(UI_SCRIPT_BATCH, "script")}</script>`;
 function themedForBrowser(html) {
   let out = html.replace(/<\/head>/i, (m) => BROWSER_HEAD + m); // function: no $ patterns

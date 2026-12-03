@@ -24,6 +24,8 @@
           const start = card.querySelector(".al-wk-split-go, .al-wk-go");
           if (start) {
             start.click();
+            // The match overlay tracks the custom scenario's tactical round clock.
+            window.__aimMatchRuntime?.start();
             return;
           }
         }

@@ -4,6 +4,7 @@
 # Installed packages and build output
 node_modules/
 /app/dist/
+/vercel-static/
 
 # Python
 __pycache__/

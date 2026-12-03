@@ -1,83 +1,55 @@
-// Tactical match HUD and round/objective state for the Ascent 5v5 mode.
-// The 3D scene, map collision and bot actors remain owned by open-aim.
+// Tactical match state is driven by live snapshots from the open-aim simulation.
 (() => {
   if (window.__aimMatchRuntime) return;
-  const ROUND_SECONDS = 100, BUY_SECONDS = 20, SPIKE_SECONDS = 45;
-  const state = { active: false, round: 1, attack: true, score: [0, 0], credits: 800, phase: 'buy', left: BUY_SECONDS, planted: false, spikeLeft: SPIKE_SECONDS, held: 0, holdStart: 0, timer: 0, el: null, purchases: new Set(), loadout: [] };
-  const STORE = [['Vandal', 2900, 'RIFLE'], ['Phantom', 2900, 'RIFLE'], ['Guardian', 2250, 'RIFLE'], ['Operator', 4700, 'SNIPER'], ['Light Shields', 400, 'ARMOR'], ['Heavy Shields', 1000, 'ARMOR'], ['Spike', 0, 'OBJECTIVE']];
-  const fmt = n => `${Math.floor(n / 60)}:${String(Math.max(0, Math.ceil(n % 60))).padStart(2, '0')}`;
-  function mount() {
-    if (state.el?.isConnected) return state.el;
-    const el = document.createElement('section'); el.className = 'aim-match-hud'; el.setAttribute('aria-live', 'polite');
-    el.innerHTML = '<div class="amh-top"><span class="amh-map">ASCENT <i>·</i> COMPETITIVE</span><strong class="amh-clock">00:20</strong><span class="amh-round">ROUND 01</span></div><div class="amh-score"><b class="amh-allies">0</b><span>—</span><b class="amh-enemies">0</b></div><div class="amh-objective"><strong class="amh-phase">BUY PHASE</strong><span class="amh-hint">Prepare your loadout</span></div><button class="amh-action" type="button">OPEN BUY MENU <kbd>B</kbd></button><div class="amh-progress"><i></i></div>';
-    document.body.appendChild(el); state.el = el;
-    el.querySelector('.amh-action').addEventListener('click', () => window.__aimMatchRuntime?.openBuy?.());
-    return el;
-  }
-  function paint() {
-    const el = mount(); el.querySelector('.amh-clock').textContent = state.phase === 'spike' ? fmt(state.spikeLeft) : fmt(state.left);
-    el.querySelector('.amh-round').textContent = `ROUND ${String(state.round).padStart(2, '0')} · ${state.attack ? 'ATTACK' : 'DEFEND'}`;
-    el.querySelector('.amh-allies').textContent = state.score[0]; el.querySelector('.amh-enemies').textContent = state.score[1];
-    const phase = { buy: ['BUY PHASE', 'Choose a weapon before the barriers drop'], live: [state.attack ? 'ATTACKERS · PLANT THE SPIKE' : 'DEFENDERS · HOLD THE SITE', state.attack ? 'Reach a site and hold E to plant' : 'Stop the attackers; hold E near the Spike to defuse'], spike: ['SPIKE PLANTED', 'Defuse before detonation'], result: ['ROUND COMPLETE', state.result || ''] }[state.phase];
-    el.querySelector('.amh-phase').textContent = phase[0]; el.querySelector('.amh-hint').textContent = phase[1];
-    el.querySelector('.amh-action').hidden = state.phase !== 'buy';
-    el.querySelector('.amh-action').innerHTML = `OPEN BUY MENU <kbd>B</kbd> <span>${state.credits} CR</span>`;
-    el.querySelector('.amh-progress').classList.toggle('is-planted', state.phase === 'spike');
-  }
-  function openBuy() {
-    if (!state.active || state.phase !== 'buy') return;
-    let panel = document.querySelector('.amh-store');
-    if (!panel) {
-      panel = document.createElement('aside'); panel.className = 'amh-store';
-      panel.innerHTML = '<header><div><small>ASCENT · BUY PHASE</small><h2>ARSENAL</h2></div><b class="amh-wallet"></b><button class="amh-close" aria-label="Close">×</button></header><div class="amh-stock"></div><footer>Purchases are per-round. Selected gear is recorded in this match loadout.</footer>';
-      panel.querySelector('.amh-close').onclick = () => panel.remove();
-      document.body.appendChild(panel);
-    }
-    panel.querySelector('.amh-wallet').textContent = `${state.credits} CR`;
-    panel.querySelector('.amh-stock').innerHTML = STORE.map(([name,cost,kind]) => {
-      const owned = state.purchases.has(name); return `<button class="amh-item ${owned?'is-owned':''}" data-name="${name}"><span class="amh-kind">${kind}</span><strong>${name}</strong><b>${cost ? `${cost} CR` : 'FREE'}</b><i>${owned?'PURCHASED':state.credits < cost?'NOT ENOUGH CREDITS':'BUY'}</i></button>`;
-    }).join('');
-    panel.querySelectorAll('.amh-item').forEach(button => button.onclick = () => {
-      const item = STORE.find(row => row[0] === button.dataset.name); if (!item || state.purchases.has(item[0]) || state.credits < item[1]) return;
-      state.credits -= item[1]; state.purchases.add(item[0]); state.loadout = [...state.purchases]; paint(); openBuy();
-    });
-  }
-  function beginRound() { state.phase = 'buy'; state.left = BUY_SECONDS; state.planted = false; state.spikeLeft = SPIKE_SECONDS; state.purchases.clear(); state.loadout = []; paint(); }
-  function finish(winner, reason) {
-    if (!state.active || state.phase === 'result') return;
-    state.phase = 'result'; state.result = `${winner === 0 ? 'ALLY TEAM' : 'ENEMY TEAM'} WIN · ${reason}`;
-    state.score[winner]++; state.credits += winner === 0 ? 3000 : 1900; paint();
-    clearInterval(state.timer); clearTimeout(state.timer); state.timer = setTimeout(() => { if (!state.active) return; state.round++; state.attack = state.round <= 12; beginRound(); state.timer = setInterval(tick, 1000); }, 4200);
-  }
-  function action() {
-    if (!state.active) return;
-    if (state.phase === 'buy') { state.phase = 'live'; state.left = ROUND_SECONDS; paint(); return; }
-    if (state.phase === 'live' && state.attack) { state.phase = 'spike'; state.planted = true; state.spikeLeft = SPIKE_SECONDS; paint(); return; }
-    if (state.phase === 'spike' && !state.attack) finish(0, 'Spike defused');
-  }
-  function tick() {
-    if (!state.active) return;
-    if (state.phase === 'buy') { state.left--; if (state.left <= 0) { state.phase = 'live'; state.left = ROUND_SECONDS; } }
-    else if (state.phase === 'live') { state.left--; if (state.left <= 0) finish(state.attack ? 1 : 0, 'Time expired'); }
-    else if (state.phase === 'spike') { state.spikeLeft--; if (state.spikeLeft <= 0) finish(1, 'Spike detonated'); }
-    paint();
-  }
-  function start() {
-    state.active = true; state.round = 1; state.attack = true; state.score = [0, 0]; state.credits = 800; beginRound();
-    clearInterval(state.timer); clearTimeout(state.timer); state.timer = setInterval(tick, 1000);
-    paint();
-  }
-  function stop() { state.active = false; clearInterval(state.timer); state.el?.remove(); state.el = null; }
-  window.addEventListener('keydown', e => {
-    if (!state.active || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
-    if (e.code === 'KeyE' && ((state.phase === 'live' && state.attack) || (state.phase === 'spike' && !state.attack))) {
-      e.preventDefault(); const duration = state.phase === 'spike' ? 7000 : 3000;
-      const bar = mount().querySelector('.amh-progress'); bar.classList.add('is-hold'); bar.style.setProperty('--hold','0%');
-      clearTimeout(state.interactTimer); state.interactTimer = setTimeout(() => { if (state.active) action(); bar.classList.remove('is-hold'); }, duration);
-      state.interactStarted = Date.now(); state.interactFrame = setInterval(() => { const pct=Math.min(100,(Date.now()-state.interactStarted)/duration*100);bar.style.setProperty('--hold',pct+'%'); },50);
-    }
-    if (e.code === 'KeyB' && state.phase === 'buy') { e.preventDefault(); window.__aimMatchRuntime?.openBuy?.(); }
-  }, true);
-  window.addEventListener('keyup', e => { if(e.code==='KeyE'){clearTimeout(state.interactTimer);clearInterval(state.interactFrame);state.el?.querySelector('.amh-progress')?.classList.remove('is-hold');} }, true);
-  window.__aimMatchRuntime = { start, stop, action, state, openBuy };
+  const ROUND_SECONDS=100,BUY_SECONDS=20,SPIKE_SECONDS=45,PLANT_SECONDS=3,DEFUSE_SECONDS=7;
+  const SITES=[{id:'A',x:-66.26,z:-61.54},{id:'B',x:-75.49,z:23.44}],SITE_RADIUS=8,DEFUSE_RADIUS=3.2;
+  const STORE=[['Sheriff','sheriff',800,'SIDEARM'],['Spectre','spectre',1600,'SMG'],['Vandal','vandal',2900,'RIFLE'],['Phantom','phantom',2900,'RIFLE'],['Guardian','guardian',2250,'RIFLE'],['Operator','operator',4700,'SNIPER']];
+  const state={active:false,round:1,attackTeam:'ALLY',score:{ALLY:0,ENEMY:0},credits:800,phase:'buy',left:BUY_SECONDS,spike:null,spikeLeft:SPIKE_SECONDS,snapshot:null,teams:{},alivePrev:new Map(),purchases:new Set(),heldAim:false,heldInteract:false,interactAt:0,botPlant:new Map(),botDefuse:new Map(),timer:0,el:null,canvas:null,ctx:null,lastAimTick:-1,lastHud:'',notice:'',noticeUntil:0};
+  const fmt=n=>`${Math.floor(Math.max(0,n)/60)}:${String(Math.max(0,Math.ceil(n%60))).padStart(2,'0')}`;
+  const gameApi=()=>window.__aimMatchGame??window.__aimDrillPreparation?.engine??null;
+  function setBotsActive(active){globalThis.__aimMatchRoundActive=!!active;try{const r=gameApi()?.setRoundActive?.(!!active);r?.catch?.(()=>{});}catch{}}
+  function mount(){if(state.el?.isConnected)return state.el;const el=document.createElement('section');el.className='aim-match-hud';el.innerHTML='<div class="amh-top"><span class="amh-map">ASCENT <i>·</i> 5V5</span><strong class="amh-clock">00:20</strong><span class="amh-round">ROUND 01</span></div><div class="amh-score"><b class="amh-allies">5</b><span>—</span><b class="amh-enemies">5</b></div><div class="amh-objective"><strong class="amh-phase">BUY PHASE</strong><span class="amh-hint">Buy your weapon · B</span></div><button class="amh-action" type="button">OPEN BUY MENU <kbd>B</kbd></button><div class="amh-progress"><i></i></div><div class="amh-notice" aria-live="polite"></div>';
+    document.body.appendChild(el);state.el=el;el.querySelector('.amh-action').onclick=openBuy;return el;}
+  function paint(){if(!state.active)return;const el=mount(),atk=state.attackTeam==='ALLY'?'ALLY':'ENEMY',def=atk==='ALLY'?'ENEMY':'ALLY';el.querySelector('.amh-clock').textContent=state.phase==='spike'?fmt(state.spikeLeft):fmt(state.left);el.querySelector('.amh-round').textContent=`ROUND ${String(state.round).padStart(2,'0')} · ${atk==='ALLY'?'ALLY ATTACK':'ENEMY ATTACK'}`;el.querySelector('.amh-allies').textContent=state.allyAlive??5;el.querySelector('.amh-enemies').textContent=state.enemyAlive??5;
+    let label='BUY PHASE',hint=`Choose a real weapon · ${state.credits} credits`;if(state.phase==='live'){label=atk==='ALLY'?'ATTACK · PLANT IN A OR B':'DEFEND · STOP THE PLANT';const playerTeam='ALLY',playerAttacking=playerTeam===atk,site=siteAt(state.snapshot?.player?.position,SITE_RADIUS);hint=playerAttacking?(site?`Site ${site.id} · hold E to plant`:'Move into A or B site to plant · hold E'):(state.spike?`Spike at ${state.spike.site} · hold E nearby to defuse`:'Protect both sites');}else if(state.phase==='spike'){label='SPIKE PLANTED';hint=`${state.spike?.site} SITE · detonation in ${fmt(state.spikeLeft)}`;}else if(state.phase==='result'){label='ROUND COMPLETE';hint=state.result||'';}
+    el.querySelector('.amh-phase').textContent=label;el.querySelector('.amh-hint').textContent=hint;el.querySelector('.amh-action').hidden=state.phase!=='buy';el.querySelector('.amh-action').innerHTML=`OPEN BUY MENU <kbd>B</kbd><span>${state.credits} CR</span>`;el.querySelector('.amh-progress').classList.toggle('is-planted',state.phase==='spike');const notice=el.querySelector('.amh-notice');notice.textContent=Date.now()<state.noticeUntil?state.notice:'';}
+  function openBuy(){if(!state.active||state.phase!=='buy')return;let panel=document.querySelector('.amh-store');if(!panel){panel=document.createElement('aside');panel.className='amh-store';panel.innerHTML='<header><div><small>ASCENT · BUY PHASE</small><h2>ARSENAL</h2></div><b class="amh-wallet"></b><button class="amh-close" aria-label="Close">×</button></header><div class="amh-stock"></div><footer>Purchases use the game’s real weapon loadout, viewmodel and recoil. Choose one primary per round.</footer>';panel.querySelector('.amh-close').onclick=()=>panel.remove();document.body.appendChild(panel);}
+    panel.querySelector('.amh-wallet').textContent=`${state.credits} CR`;panel.querySelector('.amh-stock').innerHTML=STORE.map(([name,weapon,cost,kind])=>{const owned=state.purchases.has(weapon);return `<button class="amh-item ${owned?'is-owned':''}" data-weapon="${weapon}"><span class="amh-kind">${kind}</span><strong>${name}</strong><b>${cost} CR</b><i>${owned?'PURCHASED':state.credits<cost?'NOT ENOUGH CREDITS':'BUY & EQUIP'}</i></button>`}).join('');panel.querySelectorAll('.amh-item').forEach(button=>button.onclick=async()=>{const item=STORE.find(row=>row[1]===button.dataset.weapon);if(!item||state.purchases.has(item[1])||state.credits<item[2])return;const api=gameApi();if(typeof api?.buy!=='function'){state.notice='Game weapon purchase service is unavailable';state.noticeUntil=Date.now()+2500;paint();return;}button.disabled=true;try{const bought=await api.buy(item[1]);if(!bought){state.notice='The game rejected that purchase';state.noticeUntil=Date.now()+2500;button.disabled=false;paint();return;}state.credits-=item[2];state.purchases.add(item[1]);state.loadout=item[0];state.notice=`${item[0]} equipped`;state.noticeUntil=Date.now()+1800;paint();openBuy();}catch(error){state.notice=`Purchase failed: ${error.message}`;state.noticeUntil=Date.now()+3000;paint();button.disabled=false;}});}
+  function siteAt(position,radius=SITE_RADIUS){if(!position)return null;let result=null,dmin=radius;for(const site of SITES){const d=Math.hypot(position.x-site.x,position.z-site.z);if(d<=dmin){dmin=d;result=site;}}return result;}
+  function distance(a,b){return a&&b?Math.hypot(a.x-b.x,a.z-b.z):Infinity;}
+  function plant(site,actor,pos){if(state.phase!=='live'||!site)return;state.phase='spike';state.spike={site:site.id,x:pos?.x??site.x,z:pos?.z??site.z,actor};state.spikeLeft=SPIKE_SECONDS;state.botPlant.clear();state.notice=`Spike planted at ${site.id}`;state.noticeUntil=Date.now()+2500;paint();}
+  function finish(winner,reason){if(!state.active||state.phase==='result')return;state.phase='result';state.result=`${winner==='ALLY'?'ALLY TEAM':'ENEMY TEAM'} WIN · ${reason}`;state.score[winner]++;state.credits+=winner==='ALLY'?3000:1900;state.heldInteract=false;clearInterval(state.timer);clearTimeout(state.timer);setBotsActive(false);document.querySelector('.amh-store')?.remove();paint();state.timer=setTimeout(async()=>{if(!state.active)return;state.round++;state.attackTeam=state.round<=12?'ALLY':'ENEMY';state.phase='buy';state.left=BUY_SECONDS;state.spike=null;state.spikeLeft=SPIKE_SECONDS;state.purchases.clear();state.loadout=null;state.alivePrev.clear();state.botPlant.clear();state.botDefuse.clear();state.snapshot=null;paint();try{const api=gameApi();if(typeof api?.restart==='function')await api.restart();else throw Error('Game restart API unavailable');}catch(error){state.notice=`Round restart failed: ${error.message}`;state.noticeUntil=Date.now()+5000;paint();}state.timer=setInterval(tick,1000);},3500);}
+  function tick(){if(!state.active)return;if(state.phase==='buy'){state.left--;if(state.left<=0){state.phase='live';state.left=ROUND_SECONDS;setBotsActive(true);state.notice='Round live';state.noticeUntil=Date.now()+1600;}}else if(state.phase==='live'){state.left--;if(state.left<=0)finish(state.attackTeam==='ALLY'?'ENEMY':'ALLY','Time expired');}else if(state.phase==='spike'){state.spikeLeft--;if(state.spikeLeft<=0)finish(state.attackTeam,'Spike detonated');}paint();}
+  function normalize(packet){const snap=packet?.snapshot??packet;if(!snap?.player||!Array.isArray(snap.actors))return null;const teamMeta=packet?.teams??state.teams??globalThis.__aimMatchTeams??{};return{tick:snap.tick,player:snap.player,fov:packet?.fov??75,sensitivity:packet?.sensitivity??0,actors:snap.actors.map(a=>{const meta=teamMeta[a.templateId]??{},team=a.team??(typeof meta==='string'?meta:meta.team);return{...a,team,maxHealth:a.maxHealth??meta.health??150};})};}
+  function onSnapshot(packet){if(!state.active)return;const snap=normalize(packet);if(!snap)return;state.snapshot=snap;let ally=0,enemy=0;for(const a of snap.actors){if(a.alive&&a.team==='ALLY')ally++;if(a.alive&&a.team==='ENEMY')enemy++;const previous=state.alivePrev.get(a.id);if(previous===true&&!a.alive&&a.team==='ENEMY'){state.credits+=200;state.notice='Enemy eliminated · +200 credits';state.noticeUntil=Date.now()+1600;}state.alivePrev.set(a.id,!!a.alive);}if((snap.player.health??100)>0)ally++;state.allyAlive=ally;state.enemyAlive=enemy;
+    objectiveAI(snap);if(state.phase==='live'||state.phase==='spike'){const attacking=state.attackTeam==='ALLY'?ally:enemy,defending=state.attackTeam==='ALLY'?enemy:ally,defTeam=state.attackTeam==='ALLY'?'ENEMY':'ALLY';if(defending===0)finish(state.attackTeam,'Defenders eliminated');else if(attacking===0&&state.phase!=='spike')finish(defTeam,'Attackers eliminated');}
+    paint();}
+  function objectiveAI(snap){if(state.phase==='live'){for(const bot of snap.actors){if(!bot.alive||bot.team!==state.attackTeam)continue;const pos={x:bot.position.x+(bot.offset?.x??0),z:bot.position.z+(bot.offset?.z??0)},site=siteAt(pos,5.5);if(!site){state.botPlant.delete(bot.id);continue;}const since=state.botPlant.get(bot.id)??Date.now();state.botPlant.set(bot.id,since);if(Date.now()-since>=PLANT_SECONDS*1000){plant(site,bot.id,pos);return;}}}
+    if(state.phase==='spike'&&state.spike){const defTeam=state.attackTeam==='ALLY'?'ENEMY':'ALLY';for(const bot of snap.actors){if(!bot.alive||bot.team!==defTeam)continue;const pos={x:bot.position.x+(bot.offset?.x??0),z:bot.position.z+(bot.offset?.z??0)};if(distance(pos,state.spike)<=DEFUSE_RADIUS){const since=state.botDefuse.get(bot.id)??Date.now();state.botDefuse.set(bot.id,since);if(Date.now()-since>=DEFUSE_SECONDS*1000){finish(defTeam,'Spike defused by bot');return;}}else state.botDefuse.delete(bot.id);}}}
+  function interactionAllowed(){const p=state.snapshot?.player?.position;if(state.phase==='live'&&state.attackTeam==='ALLY')return !!siteAt(p);if(state.phase==='spike'&&state.attackTeam==='ENEMY')return distance(p,state.spike)<=DEFUSE_RADIUS;return false;}
+  function updateInteraction(now){if(!state.heldInteract||!state.snapshot)return;const p=state.snapshot.player.position;if(state.phase==='live'&&state.attackTeam==='ALLY'){const site=siteAt(p);if(!site){state.interactAt=0;return;}if(!state.interactAt)state.interactAt=now;if(now-state.interactAt>=PLANT_SECONDS*1000)plant(site,'player',p);}
+    else if(state.phase==='spike'&&state.attackTeam==='ENEMY'&&distance(p,state.spike)<=DEFUSE_RADIUS){if(!state.interactAt)state.interactAt=now;if(now-state.interactAt>=DEFUSE_SECONDS*1000)finish('ALLY','Spike defused');}else state.interactAt=0;
+    const bar=state.el?.querySelector('.amh-progress');if(bar&&state.interactAt){const duration=state.phase==='spike'?DEFUSE_SECONDS:PLANT_SECONDS;bar.classList.add('is-hold');bar.style.setProperty('--hold',`${Math.min(100,(now-state.interactAt)/(duration*1000)*100)}%`);}}
+  function colorFor(cfg,key){if(cfg.rainbow?.[key])return `hsl(${(performance.now()/22)%360} 100% 65%)`;return cfg.colors?.[key]??'#ff4655';}
+  function worldPoint(actor,y){return{x:actor.position.x+(actor.offset?.x??0),y:actor.position.y+(actor.offset?.y??0)+y,z:actor.position.z+(actor.offset?.z??0)};}
+  function project(point,packet,rect){const p=packet.player,pos=p.position,eye={x:pos.x,y:pos.y+1.65,z:pos.z},yaw=p.yaw??0,pitch=p.pitch??0,dx=point.x-eye.x,dy=point.y-eye.y,dz=point.z-eye.z,sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch);const forward=dx*(-sy*cp)+dy*sp+dz*(-cy*cp),right=dx*cy+dz*(-sy),up=dx*(sy*sp)+dy*cp+dz*(cy*sp);if(forward<=.15)return null;const fov=Math.max(25,Math.min(130,Number(packet.fov)||75))*Math.PI/180,focal=(rect.height/2)/Math.tan(fov/2);return{x:rect.width/2+right*focal/forward,y:rect.height/2-up*focal/forward,z:forward};}
+  function aim(packet,cfg){if(!state.heldAim||state.phase!=='live'||packet.tick===state.lastAimTick)return;state.lastAimTick=packet.tick;const p=packet.player,eye={x:p.position.x,y:p.position.y+1.65,z:p.position.z},yaw=p.yaw??0,pitch=p.pitch??0,forward={x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)},limit=Math.max(5,Math.min(180,cfg.fov))*Math.PI/360;let target=null,near=Infinity;
+    for(const a of packet.actors){if(!a.alive||a.team!=='ENEMY')continue;const h=worldPoint(a,1.72),dx=h.x-eye.x,dy=h.y-eye.y,dz=h.z-eye.z,d=Math.hypot(dx,dy,dz)||1,dot=(dx*forward.x+dy*forward.y+dz*forward.z)/d,angle=Math.acos(Math.max(-1,Math.min(1,dot)));if(angle<=limit&&d<near){target=h;near=d;}}
+    if(!target)return;const dx=target.x-eye.x,dy=target.y-eye.y,dz=target.z-eye.z,desiredYaw=Math.atan2(-dx,-dz),desiredPitch=Math.atan2(dy,Math.hypot(dx,dz));let yawDelta=desiredYaw-yaw;while(yawDelta>Math.PI)yawDelta-=2*Math.PI;while(yawDelta< -Math.PI)yawDelta+=2*Math.PI;const pitchDelta=desiredPitch-pitch,raw=Number(packet.sensitivity),sensitivity=raw>1e-5&&raw<.1?raw:.00061,factor=cfg.mode==='Snappy'?1:1/Math.max(1,Number(cfg.smooth)||1),mx=-yawDelta/sensitivity*factor,my=-pitchDelta/sensitivity*factor;if(Math.abs(mx)+Math.abs(my)<.25)return;const api=window.__aimMatchGame;if(api?.mouse){api.mouse(mx,my);return;}if(document.pointerLockElement){const type='onpointerrawupdate'in window?'pointerrawupdate':'mousemove',ev=new Event(type,{bubbles:true});Object.defineProperties(ev,{movementX:{value:mx},movementY:{value:my},pointerType:{value:'mouse'}});document.dispatchEvent(ev);}}
+  function frame(){if(!state.active){requestAnimationFrame(frame);return;}const cfg=window.__aimMatchCheats?.settings?.()??{},canvas=ensureCanvas();if(canvas){const rect=(document.querySelector('canvas.al-stage-canvas')??document.body).getBoundingClientRect(),dpr=Math.max(1,devicePixelRatio||1);canvas.style.left=`${rect.left}px`;canvas.style.top=`${rect.top}px`;canvas.style.width=`${rect.width}px`;canvas.style.height=`${rect.height}px`;if(canvas.width!==Math.round(rect.width*dpr)||canvas.height!==Math.round(rect.height*dpr)){canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);}const c=state.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,rect.width,rect.height);const packet=state.snapshot;if(packet){const fovRad=Math.max(5,Math.min(180,Number(cfg.fov)||90))*Math.PI/360,fovDeg=packet.fov*Math.PI/180,radius=rect.height/2*Math.tan(fovRad)/Math.tan(fovDeg/2);if(cfg.circle){c.beginPath();c.arc(rect.width/2,rect.height/2,Math.min(rect.width,rect.height,radius),0,Math.PI*2);c.strokeStyle=colorFor(cfg,'fov');c.lineWidth=1.5;c.stroke();}
+      for(const a of packet.actors){if(!a.alive||a.team!=='ENEMY')continue;const head=project(worldPoint(a,1.72),packet,rect),feet=project(worldPoint(a,.08),packet,rect),chest=project(worldPoint(a,1.12),packet,rect),pelvis=project(worldPoint(a,.9),packet,rect);if(!head||!feet)continue;const height=Math.max(4,feet.y-head.y),width=Math.max(4,height*.38),x=head.x-width/2,y=head.y;if(cfg.boxes){c.strokeStyle=colorFor(cfg,'boxes');c.lineWidth=1.5;c.strokeRect(x,y,width,height);}if(cfg.health){const pct=Math.max(0,Math.min(1,a.health/(a.maxHealth||150)));c.fillStyle='#090d10dd';c.fillRect(x-6,y,3,height);c.fillStyle=colorFor(cfg,'health');c.fillRect(x-6,y+height*(1-pct),3,height*pct);}if(cfg.head){const r=Math.max(3,Math.min(16,height*.09));c.beginPath();c.arc(head.x,head.y,r,0,Math.PI*2);c.strokeStyle=colorFor(cfg,'head');c.lineWidth=1.5;c.stroke();}if(cfg.skeleton&&chest&&pelvis){const pt=(h)=>project(worldPoint(a,h),packet,rect);const neck=pt(1.52),shoulderL=pt(1.43),shoulderR=pt(1.43),hipL=pt(.85),hipR=pt(.85),kneeL=pt(.45),kneeR=pt(.45),footL=pt(.08),footR=pt(.08);if(shoulderL){shoulderL.x-=width*.3;shoulderR.x+=width*.3;}if(hipL){hipL.x-=width*.17;hipR.x+=width*.17;}if(kneeL){kneeL.x-=width*.14;kneeR.x+=width*.14;}if(footL){footL.x-=width*.18;footR.x+=width*.18;}const lines=[[head,neck],[neck,shoulderL],[neck,shoulderR],[shoulderL,hipL],[shoulderR,hipR],[hipL,hipR],[hipL,kneeL],[hipR,kneeR],[kneeL,footL],[kneeR,footR]];c.strokeStyle=colorFor(cfg,'skeleton');c.lineWidth=1.4;c.beginPath();for(const [u,v] of lines)if(u&&v){c.moveTo(u.x,u.y);c.lineTo(v.x,v.y);}c.stroke();}}
+      aim(packet,cfg);updateInteraction(performance.now());}}
+    requestAnimationFrame(frame);}
+  function ensureCanvas(){if(state.canvas?.isConnected)return state.canvas;const el=document.createElement('canvas');el.className='amh-esp-canvas';document.body.appendChild(el);state.canvas=el;state.ctx=el.getContext('2d',{alpha:true});return el;}
+  async function restartRound(){const api=gameApi();if(typeof api?.restart!=='function')throw Error('Game restart API unavailable');await api.restart();}
+  function resetFromGame(teams){state.teams=teams??{};if(!state.active)return;state.alivePrev.clear();state.botPlant.clear();state.botDefuse.clear();state.snapshot=null;setBotsActive(state.phase==='live'||state.phase==='spike');}
+  function start(){state.active=true;state.round=1;state.attackTeam='ALLY';state.score={ALLY:0,ENEMY:0};state.credits=800;state.phase='buy';state.left=BUY_SECONDS;state.spike=null;state.spikeLeft=SPIKE_SECONDS;state.alivePrev.clear();state.purchases.clear();state.botPlant.clear();state.botDefuse.clear();setBotsActive(false);mount();paint();clearInterval(state.timer);state.timer=setInterval(tick,1000);}
+  function stop(){state.active=false;clearInterval(state.timer);document.querySelector('.amh-store')?.remove();state.el?.remove();state.el=null;state.canvas?.remove();state.canvas=null;state.ctx=null;setBotsActive(false);}
+  function interactionKey(e,down){if(e.code!=='KeyE'||!state.active)return;if(down){if(!interactionAllowed())return;e.preventDefault();e.stopImmediatePropagation();state.heldInteract=true;state.interactAt=0;}else{state.heldInteract=false;state.interactAt=0;state.el?.querySelector('.amh-progress')?.classList.remove('is-hold');}}
+  addEventListener('keydown',e=>{if(!state.active||/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||''))return;if(e.code==='KeyE'){interactionKey(e,true);return;}const cfg=window.__aimMatchCheats?.settings?.()??{};if(e.code===cfg.aimKey)state.heldAim=true;if(e.code==='KeyB'&&state.phase==='buy'){e.preventDefault();openBuy();}},true);
+  addEventListener('keyup',e=>{if(e.code==='KeyE')interactionKey(e,false);const cfg=window.__aimMatchCheats?.settings?.()??{};if(e.code===cfg.aimKey)state.heldAim=false;},true);
+  addEventListener('mousedown',e=>{if((window.__aimMatchCheats?.settings?.()?.aimKey)==='Mouse2'&&e.button===2)state.heldAim=true;},true);addEventListener('mouseup',e=>{if(e.button===2)state.heldAim=false;},true);
+  addEventListener('aim-match-snapshot',e=>onSnapshot(e.detail));addEventListener('aim-match-reset',e=>resetFromGame(e.detail));
+  window.__aimMatchTeams??={};window.__aimMatchSnapshot=packet=>{if(!state.active)return;onSnapshot({...packet,teams:globalThis.__aimMatchTeams});};window.__aimMatchReset=resetFromGame;
+  window.__aimMatchRuntime={start,stop,openBuy,state,sites:SITES};state.frameOn=true;requestAnimationFrame(frame);
 })();

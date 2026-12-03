@@ -2,7 +2,7 @@
   "item": {
     "createTime": "2026-09-25 16:49:53",
     "description": "Five allied agents and five defending agents on the real Ascent map. Uses open-aim 3D bots and the existing Vandal loadout.",
-    "docBytes": 4206,
+    "docBytes": 7883,
     "featured": false,
     "mapId": "ascent",
     "name": "Ascent 5v5 Match \u2014 3D roster",
@@ -18,9 +18,9 @@
   "scene": {
     "authorNickname": "Chappie",
     "authorUid": "a5c9d893e1694a7cb637f55d60e6ca59",
-    "blockCount": 2,
+    "blockCount": 0,
     "createTime": "2026-09-25 16:49:53",
-    "description": "60-second tactical rounds on the Ascent map. Existing 3D bot pathing, line-of-sight shooter, weapon, damage and death systems are used.",
+    "description": "Five allies and five opponents on Ascent. Teams use collision-aware waypoint paths, line-of-sight target selection, real game weapon damage, and round objectives.",
     "doc": {
       "schemaVersion": 2,
       "meta": {
@@ -38,44 +38,7 @@
         "fogEnabled": false,
         "map": "ascent"
       },
-      "blocks": [
-        {
-          "id": "ground",
-          "shape": "plane",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "z": 0
-          },
-          "rotationY": 0,
-          "size": {
-            "x": 40,
-            "y": 0.4,
-            "z": 45
-          },
-          "color": "#18222b",
-          "collidable": true
-        },
-        {
-          "id": "block-1",
-          "shape": "box",
-          "position": {
-            "x": -29.5,
-            "y": 6.5,
-            "z": -44.4
-          },
-          "rotationY": 0,
-          "size": {
-            "x": 1,
-            "y": 5,
-            "z": 10
-          },
-          "color": "#3a4753",
-          "collidable": true,
-          "bulletCollidable": false,
-          "transparent": true
-        }
-      ],
+      "blocks": [],
       "playerSpawn": {
         "position": {
           "x": -31,
@@ -187,9 +150,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-5",
           "position": {
-            "x": -49,
+            "x": -75,
             "y": 4,
-            "z": -47
+            "z": -38
           },
           "size": {
             "x": 0,
@@ -211,9 +174,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-6",
           "position": {
-            "x": -51,
+            "x": -97,
             "y": 4,
-            "z": -63
+            "z": -20
           },
           "size": {
             "x": 0,
@@ -235,9 +198,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-7",
           "position": {
-            "x": -44,
+            "x": -78,
             "y": 4,
-            "z": -65
+            "z": 45
           },
           "size": {
             "x": 0,
@@ -283,9 +246,9 @@
           "kind": "fixed",
           "actorTemplateId": "fv-bot-9",
           "position": {
-            "x": -75,
+            "x": -82,
             "y": 4,
-            "z": 23
+            "z": -61
           },
           "size": {
             "x": 0,
@@ -327,14 +290,24 @@
                   "z": -44
                 },
                 {
-                  "x": -45,
+                  "x": -30,
                   "y": 4,
-                  "z": -12
+                  "z": -44
                 },
                 {
-                  "x": -51,
+                  "x": -47,
                   "y": 4,
-                  "z": -34
+                  "z": -53
+                },
+                {
+                  "x": -66,
+                  "y": 4,
+                  "z": -61
+                },
+                {
+                  "x": -75,
+                  "y": 4,
+                  "z": -38
                 }
               ],
               "loop": true,
@@ -348,6 +321,22 @@
                 0.9
               ],
               "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.75
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 7,
+              "maxRangeM": 65,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
             }
           ]
         },
@@ -375,14 +364,29 @@
                   "z": -42
                 },
                 {
-                  "x": -45,
+                  "x": -21,
                   "y": 4,
-                  "z": -12
+                  "z": -28
                 },
                 {
-                  "x": -59,
+                  "x": -41,
+                  "y": 4,
+                  "z": -23
+                },
+                {
+                  "x": -73,
                   "y": 4,
                   "z": -11
+                },
+                {
+                  "x": -58,
+                  "y": 4,
+                  "z": 20
+                },
+                {
+                  "x": -75,
+                  "y": 4,
+                  "z": 23
                 }
               ],
               "loop": true,
@@ -396,6 +400,22 @@
                 0.9
               ],
               "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.75
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 7,
+              "maxRangeM": 65,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
             }
           ]
         },
@@ -423,14 +443,19 @@
                   "z": -42
                 },
                 {
-                  "x": -45,
+                  "x": -59,
                   "y": 4,
-                  "z": -12
+                  "z": -40
+                },
+                {
+                  "x": -66,
+                  "y": 4,
+                  "z": -61
                 },
                 {
                   "x": -47,
                   "y": 4,
-                  "z": -53
+                  "z": -74
                 }
               ],
               "loop": true,
@@ -444,6 +469,22 @@
                 0.9
               ],
               "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.75
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 7,
+              "maxRangeM": 65,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
             }
           ]
         },
@@ -476,9 +517,19 @@
                   "z": -12
                 },
                 {
-                  "x": -73,
+                  "x": -60,
                   "y": 4,
                   "z": -11
+                },
+                {
+                  "x": -58,
+                  "y": 4,
+                  "z": 20
+                },
+                {
+                  "x": -75,
+                  "y": 4,
+                  "z": 23
                 }
               ],
               "loop": true,
@@ -492,6 +543,22 @@
                 0.9
               ],
               "mode": "never"
+            },
+            {
+              "kind": "shooter",
+              "difficulty": "easy",
+              "reaction": [
+                0.45,
+                0.75
+              ],
+              "cadence": "weapon",
+              "aimErrorDeg": 7,
+              "maxRangeM": 65,
+              "engage": "stop",
+              "resumeDelay": [
+                0.4,
+                0.8
+              ]
             }
           ]
         },
@@ -514,23 +581,23 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -49,
+                  "x": -75,
                   "y": 4,
-                  "z": -47
+                  "z": -38
                 },
                 {
-                  "x": -55,
+                  "x": -66,
                   "y": 4,
-                  "z": -48
+                  "z": -61
                 },
                 {
-                  "x": -49,
+                  "x": -59,
                   "y": 4,
-                  "z": -47
+                  "z": -40
                 }
               ],
               "loop": true,
-              "speed": 1.9,
+              "speed": 2.0,
               "counterStrafe": true
             },
             {
@@ -578,23 +645,28 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -51,
+                  "x": -97,
                   "y": 4,
-                  "z": -63
+                  "z": -20
                 },
                 {
-                  "x": -58,
+                  "x": -82,
                   "y": 4,
-                  "z": -57
+                  "z": -40
                 },
                 {
-                  "x": -51,
+                  "x": -66,
                   "y": 4,
-                  "z": -63
+                  "z": -61
+                },
+                {
+                  "x": -59,
+                  "y": 4,
+                  "z": -40
                 }
               ],
               "loop": true,
-              "speed": 1.9,
+              "speed": 2.0,
               "counterStrafe": true
             },
             {
@@ -642,23 +714,23 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -44,
+                  "x": -78,
                   "y": 4,
-                  "z": -65
+                  "z": 45
                 },
                 {
-                  "x": -47,
+                  "x": -75,
                   "y": 4,
-                  "z": -60
+                  "z": 23
                 },
                 {
-                  "x": -44,
+                  "x": -58,
                   "y": 4,
-                  "z": -65
+                  "z": 20
                 }
               ],
               "loop": true,
-              "speed": 1.9,
+              "speed": 2.0,
               "counterStrafe": true
             },
             {
@@ -711,18 +783,18 @@
                   "z": 20
                 },
                 {
-                  "x": -68,
+                  "x": -75,
                   "y": 4,
                   "z": 23
                 },
                 {
-                  "x": -58,
+                  "x": -73,
                   "y": 4,
-                  "z": 20
+                  "z": -11
                 }
               ],
               "loop": true,
-              "speed": 1.9,
+              "speed": 2.0,
               "counterStrafe": true
             },
             {
@@ -770,23 +842,23 @@
               "kind": "path",
               "waypoints": [
                 {
-                  "x": -75,
+                  "x": -82,
                   "y": 4,
-                  "z": 23
+                  "z": -61
                 },
                 {
-                  "x": -68,
+                  "x": -66,
                   "y": 4,
-                  "z": 19
+                  "z": -61
                 },
                 {
-                  "x": -75,
+                  "x": -47,
                   "y": 4,
-                  "z": 23
+                  "z": -53
                 }
               ],
               "loop": true,
-              "speed": 1.9,
+              "speed": 2.0,
               "counterStrafe": true
             },
             {
@@ -821,8 +893,7 @@
         "scoring": "clicking",
         "weapon": "vandal",
         "playerMovable": true,
-        "fireMode": "hold",
-        "playerDeath": "endRound"
+        "fireMode": "hold"
       },
       "dispatchers": []
     },

@@ -58,7 +58,8 @@ async function initialize(message){
  settings=Object.fromEntries(Object.entries(message.settings).map(([key,value])=>[key,{current:value}]));
  let opening=[];settings.openingLoadout={current:()=>opening};outputs=message.outputs;
  const audio=makeAudio();
- const native=await import(message.runtimeURL);core=await import(new URL('./BiMsX6Xn.js',message.runtimeURL).href);applyDisplaySettings();
+  const native=await import(message.runtimeURL);core=await import(new URL('./BiMsX6Xn.js',message.runtimeURL).href);applyDisplaySettings();
+  let lastMatchPacket=0;globalThis.__aimMatchReset=teams=>send({type:'callback',method:'onMatchReset',args:[wire(teams??{})]});globalThis.__aimMatchSnapshot=packet=>{const now=performance.now();if(!globalThis.__aimTeamCombat||now-lastMatchPacket<40)return;lastMatchPacket=now;const s=packet?.snapshot??packet,p=s?.player;if(!p)return;const teams=globalThis.__aimMatchTeams??{};send({type:'match-snapshot',data:{tick:s.tick,player:{position:p.position,yaw:p.yaw,pitch:p.pitch,health:p.health},fov:packet?.fov??75,sensitivity:packet?.sensitivity??0,actors:(s.actors??[]).map(a=>({id:a.id,templateId:a.templateId,team:teams[a.templateId]?.team??null,maxHealth:teams[a.templateId]?.health??150,position:a.position,offset:a.offset,health:a.health,alive:a.alive}))}})};
  const callbacks=new Proxy({
   onHud(value){hud=value},
   onPhaseChange(value){settings.phase.current=value;send({type:'callback',method:'onPhaseChange',args:[value]});flush(true);},
@@ -88,7 +89,9 @@ async function command(message){
   let value;
   if(method==='setOpening'){instance.setOpening(args[0]);
   }else if(method==='loadScene'){
-   const [doc,opening]=args;instance.setOpening(opening);if(doc.environment.map)await core.gu.loadMapCollision(doc.environment.map);value=instance.engine.loadScene(doc);
+   const [doc,opening]=args;globalThis.__aimTeamCombat=doc?.meta?.id==='arena-5v5-ascent';globalThis.__aimMatchTeams=globalThis.__aimTeamCombat?Object.fromEntries((doc.actors??[]).filter(a=>a.team).map(a=>[a.id,{team:a.team,health:a.health??150}])):{};globalThis.__aimMatchRoundActive=!globalThis.__aimTeamCombat;instance.setOpening(opening);if(doc.environment.map)await core.gu.loadMapCollision(doc.environment.map);value=instance.engine.loadScene(doc);
+  }else if(method==='matchPhase'){
+   globalThis.__aimMatchRoundActive=args[0]===true;value=globalThis.__aimMatchRoundActive;
   }else if(method==='prepareScenario'||method==='prepareResume'){
    value=await instance.engine[method](activeCommand.report,controller.signal);
   }else value=await instance.engine[method](...args);

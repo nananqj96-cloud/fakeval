@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 // Deployment-only assembly for Vercel. It mirrors the local browser preview: captured
 // browser files from base/, overlaid with app/site/, plus the same UI scripts/styles
@@ -13,6 +14,8 @@ const out = path.join(root, 'vercel-static');
 const workshopPath = 'prod-api/api/v1/public/val/aimlab/workshop';
 const scenesPath = 'prod-api/api/v1/public/val/aimlab/scenes';
 
+// Generated file is git-ignored in this repository; regenerate it on the Vercel worker.
+execFileSync(process.execPath, [path.join(root, 'scripts/build-scenarios.mjs')], { cwd: root, stdio: 'inherit' });
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 

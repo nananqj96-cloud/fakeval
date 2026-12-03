@@ -97,6 +97,8 @@ const MATCH_RUNTIME_JS = fs.readFileSync(path.join(__dirname, "match-runtime.js"
 const MATCH_CHEATS_JS = fs.readFileSync(path.join(__dirname, "match-cheats.js"), "utf-8");
 const MATCH_RUNTIME_CSS = fs.readFileSync(path.join(__dirname, "match-runtime.css"), "utf-8");
 const MATCH_CHEATS_CSS = fs.readFileSync(path.join(__dirname, "match-cheats.css"), "utf-8");
+const MATCH_HOME_JS = fs.readFileSync(path.join(__dirname, "match-home.js"), "utf-8");
+const MATCH_HOME_CSS = fs.readFileSync(path.join(__dirname, "match-home.css"), "utf-8");
 const LOBBY_BAR_JS = fs.readFileSync(path.join(__dirname, "lobby-bar.js"), "utf-8");
 const FRAME_METER_JS = fs.readFileSync(path.join(__dirname, "frame-meter.js"), "utf-8");
 // In-game agent picker (N): Jett or Neon, restarts the round with the pick.
@@ -200,6 +202,7 @@ const UI_SCRIPTS = [
   ["MATCH MODE", MATCH_MODE_JS],
   ["LOBBY BAR", LOBBY_BAR_JS],
   ["COLLECTION", COLLECTION_JS],
+  ["MATCH HOME", MATCH_HOME_JS],
   ["TARGET WORKSHOP", TARGET_WORKSHOP_JS],
   ["ENEMY RANK CARDS", ENEMY_RANK_CARDS_JS],
   ["AGENT PICKER", AGENT_PICKER_JS],
@@ -227,7 +230,7 @@ const UI_SCRIPT_BATCH = UI_SCRIPTS.map(([name, source]) => uiScriptRun(name, sou
 // site's own green one. The game window is left alone (it adds these itself, see createWindow);
 // it is recognised by "Electron" in its user agent. Desktop-only features still need the game window.
 const noCloseTag = (text, tag) => text.replace(new RegExp(`</${tag}`, "gi"), `<\\/${tag}`);
-const BROWSER_HEAD = `<style id="aim-browser-theme">${noCloseTag([HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS, MATCH_RUNTIME_CSS, MATCH_CHEATS_CSS].join("\n"), "style")}</style>`;
+const BROWSER_HEAD = `<style id="aim-browser-theme">${noCloseTag([HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS, MATCH_RUNTIME_CSS, MATCH_CHEATS_CSS, MATCH_HOME_CSS].join("\n"), "style")}</style>`;
 const BROWSER_BODY = `<script>${noCloseTag(STARTUP_SCREEN_RUN, "script")}</script><script>${noCloseTag(UI_SCRIPT_BATCH, "script")}</script>`;
 function themedForBrowser(html) {
   let out = html.replace(/<\/head>/i, (m) => BROWSER_HEAD + m); // function: no $ patterns

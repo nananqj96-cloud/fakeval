@@ -47,7 +47,7 @@
     if (!state.active || state.phase === 'result') return;
     state.phase = 'result'; state.result = `${winner === 0 ? 'ALLY TEAM' : 'ENEMY TEAM'} WIN · ${reason}`;
     state.score[winner]++; state.credits += winner === 0 ? 3000 : 1900; paint();
-    clearTimeout(state.timer); state.timer = setTimeout(() => { if (!state.active) return; state.round++; state.attack = state.round <= 12 ? true : false; beginRound(); }, 4200);
+    clearInterval(state.timer); clearTimeout(state.timer); state.timer = setTimeout(() => { if (!state.active) return; state.round++; state.attack = state.round <= 12; beginRound(); state.timer = setInterval(tick, 1000); }, 4200);
   }
   function action() {
     if (!state.active) return;
@@ -55,22 +55,29 @@
     if (state.phase === 'live' && state.attack) { state.phase = 'spike'; state.planted = true; state.spikeLeft = SPIKE_SECONDS; paint(); return; }
     if (state.phase === 'spike' && !state.attack) finish(0, 'Spike defused');
   }
+  function tick() {
+    if (!state.active) return;
+    if (state.phase === 'buy') { state.left--; if (state.left <= 0) { state.phase = 'live'; state.left = ROUND_SECONDS; } }
+    else if (state.phase === 'live') { state.left--; if (state.left <= 0) finish(state.attack ? 1 : 0, 'Time expired'); }
+    else if (state.phase === 'spike') { state.spikeLeft--; if (state.spikeLeft <= 0) finish(1, 'Spike detonated'); }
+    paint();
+  }
   function start() {
     state.active = true; state.round = 1; state.attack = true; state.score = [0, 0]; state.credits = 800; beginRound();
-    clearInterval(state.timer); state.timer = setInterval(() => {
-      if (!state.active) return;
-      if (state.phase === 'buy') { state.left--; if (state.left <= 0) { state.phase = 'live'; state.left = ROUND_SECONDS; } }
-      else if (state.phase === 'live') { state.left--; if (state.left <= 0) finish(state.attack ? 1 : 0, 'Time expired'); }
-      else if (state.phase === 'spike') { state.spikeLeft--; if (state.spikeLeft <= 0) finish(1, 'Spike detonated'); }
-      paint();
-    }, 1000);
+    clearInterval(state.timer); clearTimeout(state.timer); state.timer = setInterval(tick, 1000);
     paint();
   }
   function stop() { state.active = false; clearInterval(state.timer); state.el?.remove(); state.el = null; }
   window.addEventListener('keydown', e => {
     if (!state.active || e.repeat || /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
-    if (e.code === 'KeyE') { e.preventDefault(); action(); }
+    if (e.code === 'KeyE' && ((state.phase === 'live' && state.attack) || (state.phase === 'spike' && !state.attack))) {
+      e.preventDefault(); const duration = state.phase === 'spike' ? 7000 : 3000;
+      const bar = mount().querySelector('.amh-progress'); bar.classList.add('is-hold'); bar.style.setProperty('--hold','0%');
+      clearTimeout(state.interactTimer); state.interactTimer = setTimeout(() => { if (state.active) action(); bar.classList.remove('is-hold'); }, duration);
+      state.interactStarted = Date.now(); state.interactFrame = setInterval(() => { const pct=Math.min(100,(Date.now()-state.interactStarted)/duration*100);bar.style.setProperty('--hold',pct+'%'); },50);
+    }
     if (e.code === 'KeyB' && state.phase === 'buy') { e.preventDefault(); window.__aimMatchRuntime?.openBuy?.(); }
   }, true);
+  window.addEventListener('keyup', e => { if(e.code==='KeyE'){clearTimeout(state.interactTimer);clearInterval(state.interactFrame);state.el?.querySelector('.amh-progress')?.classList.remove('is-hold');} }, true);
   window.__aimMatchRuntime = { start, stop, action, state, openBuy };
 })();

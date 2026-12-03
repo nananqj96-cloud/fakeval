@@ -20,7 +20,7 @@
     "authorUid": "a5c9d893e1694a7cb637f55d60e6ca59",
     "blockCount": 2,
     "createTime": "2026-09-25 16:49:53",
-    "description": "60 seconds. Bots shoot back.",
+    "description": "60-second tactical rounds on the Ascent map. Existing 3D bot pathing, line-of-sight shooter, weapon, damage and death systems are used.",
     "doc": {
       "schemaVersion": 2,
       "meta": {
@@ -543,13 +543,13 @@
             },
             {
               "kind": "shooter",
-              "difficulty": "easy",
+              "difficulty": "medium",
               "reaction": [
-                0.45,
-                0.8
+                0.32,
+                0.58
               ],
               "cadence": "weapon",
-              "aimErrorDeg": 6,
+              "aimErrorDeg": 5.5,
               "maxRangeM": 80,
               "engage": "stop",
               "resumeDelay": [
@@ -607,13 +607,13 @@
             },
             {
               "kind": "shooter",
-              "difficulty": "easy",
+              "difficulty": "medium",
               "reaction": [
-                0.45,
-                0.8
+                0.32,
+                0.58
               ],
               "cadence": "weapon",
-              "aimErrorDeg": 6,
+              "aimErrorDeg": 5.5,
               "maxRangeM": 80,
               "engage": "stop",
               "resumeDelay": [
@@ -671,13 +671,13 @@
             },
             {
               "kind": "shooter",
-              "difficulty": "easy",
+              "difficulty": "medium",
               "reaction": [
-                0.45,
-                0.8
+                0.32,
+                0.58
               ],
               "cadence": "weapon",
-              "aimErrorDeg": 6,
+              "aimErrorDeg": 5.5,
               "maxRangeM": 80,
               "engage": "stop",
               "resumeDelay": [
@@ -735,13 +735,13 @@
             },
             {
               "kind": "shooter",
-              "difficulty": "easy",
+              "difficulty": "medium",
               "reaction": [
-                0.45,
-                0.8
+                0.32,
+                0.58
               ],
               "cadence": "weapon",
-              "aimErrorDeg": 6,
+              "aimErrorDeg": 5.5,
               "maxRangeM": 80,
               "engage": "stop",
               "resumeDelay": [
@@ -799,13 +799,13 @@
             },
             {
               "kind": "shooter",
-              "difficulty": "easy",
+              "difficulty": "medium",
               "reaction": [
-                0.45,
-                0.8
+                0.32,
+                0.58
               ],
               "cadence": "weapon",
-              "aimErrorDeg": 6,
+              "aimErrorDeg": 5.5,
               "maxRangeM": 80,
               "engage": "stop",
               "resumeDelay": [

@@ -4,14 +4,12 @@
 // out of fullscreen.
 const { contextBridge, ipcRenderer, webFrame } = require("electron");
 
-// Electron sees keyboard input before Chromium routes it to the focused canvas. Keep
-// this native fallback for the match overlay, while the renderer also handles DOM keydown.
-const matchCheatToggleListeners = new Set();
+const matchCheatListeners = new Set();
 let pendingMatchCheatToggles = 0;
 ipcRenderer.on("aim:match-cheats-toggle", () => {
-  if (!matchCheatToggleListeners.size) { pendingMatchCheatToggles += 1; return; }
-  for (const callback of matchCheatToggleListeners) {
-    try { callback(); } catch (error) { console.warn("Match overlay toggle:", error); }
+  if (!matchCheatListeners.size) { pendingMatchCheatToggles += 1; return; }
+  for (const callback of matchCheatListeners) {
+    try { callback(); } catch (error) { console.warn("Match cheat shortcut:", error); }
   }
 });
 
@@ -38,6 +36,17 @@ try {
   }
 } catch (error) { console.warn("New player defaults:", error); }
 
+// focus-guard-v1 (focus-guard.js): tell the main process when the mouse is locked to the game (a round) and when
+// Alt / Windows / Ctrl+Shift+Esc is pressed, so your own Alt+Tab or Windows key is never undone. Ctrl alone (crouch)
+// does not count.
+try {
+  const lockSend = () => ipcRenderer.send("aim:focus-guard", { t: "lock", on: !!document.pointerLockElement });
+  document.addEventListener("pointerlockchange", lockSend, true);
+  addEventListener("keydown", (e) => {
+    if (e.key === "Alt" || e.key === "Meta" || e.key === "OS" || e.altKey || e.metaKey || (e.key === "Escape" && e.ctrlKey)) ipcRenderer.send("aim:focus-guard", { t: "mod" });
+  }, true);
+} catch (error) { console.warn("Focus guard:", error); }
+
 contextBridge.exposeInMainWorld("__aimDesktop", {
   // From release 1.3.0: in-app updater (release-updates.js) and VALORANT settings import (valorant-import-ipc.js).
   updates: {
@@ -58,17 +67,12 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
     setVsync: on => ipcRenderer.invoke("aim:valorant:vsync", on),
   },
   fullscreen: () => ipcRenderer.send("aim:fullscreen"),
-  // The native before-input-event fallback makes INSERT work if canvas pointer-lock or
-  // worker input routing prevents the page's regular keydown listener from seeing it.
   matchCheats: {
-    onToggle: (callback) => {
+    onToggle: callback => {
       if (typeof callback !== "function") return () => {};
-      matchCheatToggleListeners.add(callback);
-      while (pendingMatchCheatToggles > 0) {
-        pendingMatchCheatToggles -= 1;
-        try { callback(); } catch (error) { console.warn("Match overlay toggle:", error); }
-      }
-      return () => matchCheatToggleListeners.delete(callback);
+      matchCheatListeners.add(callback);
+      while (pendingMatchCheatToggles > 0) { pendingMatchCheatToggles--; try { callback(); } catch (error) { console.warn("Match cheat shortcut:", error); } }
+      return () => matchCheatListeners.delete(callback);
     },
   },
   // exit-button-v1 (exit-button.js): close the app (main.js checks it comes from the trainer window).
@@ -116,7 +120,7 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
     refresh: () => ipcRenderer.invoke("aim:workshop:refresh"),
     submitScore: (code, round) => ipcRenderer.invoke("aim:workshop:submitScore", code, round),
     setCover: (code, image, type) => ipcRenderer.invoke("aim:workshop:cover", code, image, type),
-    publish: (code) => ipcRenderer.invoke("aim:workshop:publish", code),
+    publish: (code, form) => ipcRenderer.invoke("aim:workshop:publish", code, form ?? null),
     own: (code, action, value) => ipcRenderer.invoke("aim:workshop:own", code, action, value ?? null),
     pending: () => ipcRenderer.invoke("aim:workshop:pending"),
     moderate: (code, action) => ipcRenderer.invoke("aim:workshop:moderate", code, action),
@@ -126,6 +130,8 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
     banned: () => ipcRenderer.invoke("aim:workshop:banned"),
     unban: (accountId) => ipcRenderer.invoke("aim:workshop:unban", accountId),
     preview: (code) => ipcRenderer.invoke("aim:workshop:preview", code),
+    download: (code, on) => ipcRenderer.invoke("aim:workshop:download", code, on), // workshop-download-v1
+    downloads: () => ipcRenderer.invoke("aim:workshop:downloads"),
     onAuth: (callback) => {
       const listener = (_event, result) => callback(result);
       ipcRenderer.on("aim:workshop:auth", listener);
@@ -166,6 +172,7 @@ webFrame.executeJavaScript(`(() => {
     version: info.version,
     vsync: info.vsync,
     vsyncSaved: info.vsyncSaved,
+    installed: info.installed === true,
     displays: info.displays,
     setVsync(on) { this.vsyncSaved = on === true; window.__aimDesktop.setVsync(on === true); },
     restart() { window.__aimDesktop.restart(); },

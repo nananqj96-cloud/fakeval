@@ -29,7 +29,7 @@ const window = {
 };
 const context = {
   window, document, localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-  performance, setTimeout, clearTimeout, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+  performance, setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {}, CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
   dispatchEvent() {}, structuredClone, console
 };
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../app/match-cheats.js'), 'utf8'), context, { filename: 'match-cheats.js' });

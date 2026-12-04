@@ -64,6 +64,7 @@ export function createThreadedGame(host,settings,callbacks,options,runtimeURL){
   if(m.type==='vm-pose-result'){window.__aimVmPoseNoteShow?.(m.saved?'Gun pose saved':'Gun pose NOT saved: '+m.error);return;}/* vm-pose-recorder-v1 */
   if(disposed||failed)return;
   if(m.type==='cheat-snapshot'){window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:m.data}));return;}
+  if(m.type==='cheat-status'){window.dispatchEvent(new CustomEvent('aim-cheat-status',{detail:m}));return;}
   if(m.type==='scheduler-pulse-ack'){progressRecovery.acknowledge();return;}
   if(m.type==='ready'){ready=true;badge.textContent='WORKER TEST · rendering off main thread';resolveReady();return;}
   if(m.type==='reply'){const item=pending.get(m.id);if(!item)return;pending.delete(m.id);if(m.error){const e=new Error(m.error.message);e.name=m.error.name??'Error';if(m.error.stack){e.workerStack=m.error.stack;e.stack=m.error.stack+'\n--- Host request ---\n'+e.stack;}item.reject(e)}else item.resolve(m.value);return;}

@@ -1,138 +1,238 @@
-// Local-only ESP and aim-assist overlay for the training simulation. Bot snapshots
-// are sampled from the worker game; no game input/state is sent to a network service.
+// Local-only training ESP, aim assistance, and triggerbot. The worker sends compact
+// snapshots from the practice simulation; input is routed back through its local canvas.
 (() => {
   if (window.__aimMatchCheatRuntime) return;
-  let snapshot = null, lastSnapshotAt = 0, lastAimTick = -1, heldAim = false;
-  let canvas = null, ctx = null, lastFrame = 0, disposed = false;
-  const cfg = () => window.__aimMatchCheats?.settings?.() ?? {};
+
+  let packet = null;
+  let receivedAt = 0;
+  let lastAimTick = null;
+  let lastShotAt = 0;
+  let overlay = null;
+  let context = null;
+  let frameTime = 0;
+  let rafId = 0;
+  let disposed = false;
+  let statusText = 'Waiting for the training scene…';
+  let diagnostic = { snapshots: 0, targets: 0, canvas: false, lastError: null };
+
+  const settings = () => window.__aimMatchCheats?.settings?.() ?? {};
+  const gameCanvas = () => document.querySelector('canvas.al-stage-canvas');
   const editable = target => target?.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]');
-  const aliveTargets = packet => (packet?.actors ?? []).filter(a => a?.alive !== false && a?.position && a.team !== 'ALLY' && a.isPlayer !== true && (packet.player?.id == null || a.id !== packet.player.id));
-  const colorFor = (settings, key) => settings.rainbow?.[key]
+  const aliveTargets = data => (data?.actors ?? []).filter(actor =>
+    actor && actor.alive !== false && actor.position && actor.isPlayer !== true &&
+    (data.player?.id == null || actor.id !== data.player.id) && actor.team !== 'ALLY'
+  );
+  const colorFor = (cfg, key) => cfg.rainbow?.[key]
     ? `hsl(${(performance.now() / 22) % 360} 100% 65%)`
-    : settings.colors?.[key] ?? '#ff4655';
-  const point = (actor, height) => ({
-    x: actor.position.x + (actor.offset?.x ?? 0),
-    y: actor.position.y + (actor.offset?.y ?? 0) + height,
-    z: actor.position.z + (actor.offset?.z ?? 0),
-  });
-  function makeProjector(packet, rect) {
-    const player = packet.player, pos = player.position;
-    const eye = { x: pos.x, y: pos.y + (player.eyeHeight ?? 1.65), z: pos.z };
-    const yaw = player.yaw ?? 0, pitch = player.pitch ?? 0;
-    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-    const fov = Math.max(25, Math.min(130, Number(packet.fov) || 103)) * Math.PI / 180;
-    const focal = rect.height / 2 / Math.tan(fov / 2), cx = rect.width / 2, cyScreen = rect.height / 2;
-    return actor => {
-      const p = actor.position, x = p.x + (actor.offset?.x ?? 0), z = p.z + (actor.offset?.z ?? 0);
-      const baseY = p.y + (actor.offset?.y ?? 0), dx = x - eye.x, dz = z - eye.z;
-      const forward0 = dx * (-sy * cp) + dz * (-cy * cp), right = dx * cy + dz * (-sy);
-      const up0 = dx * (sy * sp) + dz * (cy * sp);
-      return height => {
-        const dy = baseY + height - eye.y, forward = forward0 + dy * sp;
-        if (forward <= .15) return null;
-        return { x: cx + right * focal / forward, y: cyScreen - (up0 + dy * cp) * focal / forward, z: forward };
-      };
+    : cfg.colors?.[key] ?? '#ff4655';
+
+  function positionAt(actor, height) {
+    const p = actor.position, o = actor.offset ?? {};
+    return { x: p.x + (o.x ?? 0), y: p.y + (o.y ?? 0) + height, z: p.z + (o.z ?? 0) };
+  }
+
+  function projectWithMatrices(data, world, rect) {
+    const view = data.camera?.view, projection = data.camera?.projection;
+    if (!Array.isArray(view) || view.length !== 16 || !Array.isArray(projection) || projection.length !== 16) return null;
+    const x=world.x,y=world.y,z=world.z;
+    const vx=view[0]*x+view[4]*y+view[8]*z+view[12];
+    const vy=view[1]*x+view[5]*y+view[9]*z+view[13];
+    const vz=view[2]*x+view[6]*y+view[10]*z+view[14];
+    const vw=view[3]*x+view[7]*y+view[11]*z+view[15];
+    const cx=projection[0]*vx+projection[4]*vy+projection[8]*vz+projection[12]*vw;
+    const cy=projection[1]*vx+projection[5]*vy+projection[9]*vz+projection[13]*vw;
+    const cw=projection[3]*vx+projection[7]*vy+projection[11]*vz+projection[15]*vw;
+    if (!Number.isFinite(cw) || cw <= .01) return null;
+    const nx=cx/cw, ny=cy/cw;
+    if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < -1.25 || nx > 1.25 || ny < -1.25 || ny > 1.25) return null;
+    return { x:(nx+1)*rect.width/2, y:(1-ny)*rect.height/2, z:cw };
+  }
+
+  function projectWithAngles(data, world, rect) {
+    const player=data.player, eye=data.camera?.position ?? {
+      x:player.position.x, y:player.position.y+(player.eyeHeight ?? 1.65), z:player.position.z,
     };
+    const yaw=player.yaw ?? 0, pitch=player.pitch ?? 0;
+    const sy=Math.sin(yaw), cy=Math.cos(yaw), sp=Math.sin(pitch), cp=Math.cos(pitch);
+    const dx=world.x-eye.x, dy=world.y-eye.y, dz=world.z-eye.z;
+    const forward=dx*(-sy*cp)+dz*(-cy*cp)+dy*sp;
+    if (forward <= .05) return null;
+    const right=dx*cy-dz*sy;
+    const up=dx*(sy*sp)+dz*(cy*sp)+dy*cp;
+    const focal=rect.height/2/Math.tan((Number(data.fov)||103)*Math.PI/360);
+    return { x:rect.width/2+right*focal/forward, y:rect.height/2-up*focal/forward, z:forward };
   }
-  function aim(packet, settings) {
-    if (!packet?.player?.position || (!heldAim && settings.aimKey !== 'None') || packet.phase !== 'running') return;
-    if (packet.tick != null && packet.tick === lastAimTick) return;
-    lastAimTick = packet.tick ?? (lastAimTick + 1);
-    const player = packet.player, pos = player.position, eyeHeight = player.eyeHeight ?? 1.65;
-    const yaw = player.yaw ?? 0, pitch = player.pitch ?? 0;
-    const eye = { x: pos.x, y: pos.y + eyeHeight, z: pos.z };
-    const forward = { x: -Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: -Math.cos(yaw) * Math.cos(pitch) };
-    const limit = Math.max(5, Math.min(180, Number(settings.fov) || 90)) * Math.PI / 360, minDot = Math.cos(limit);
-    let target = null, nearest = Infinity;
-    for (const actor of aliveTargets(packet)) {
-      const head = point(actor, actor.headHeight ?? Math.max(1.4, Math.min(2.05, Number(actor.height) * .92 || 1.72)));
-      const dx = head.x - eye.x, dy = head.y - eye.y, dz = head.z - eye.z, distance = Math.hypot(dx, dy, dz) || 1;
-      const dot = (dx * forward.x + dy * forward.y + dz * forward.z) / distance;
-      if (dot >= minDot && distance < nearest) { nearest = distance; target = head; }
+
+  function project(data, world, rect) {
+    return projectWithMatrices(data,world,rect) ?? projectWithAngles(data,world,rect);
+  }
+
+  function ensureOverlay() {
+    if (overlay?.isConnected) return overlay;
+    overlay=document.createElement('canvas');
+    overlay.className='amh-esp-canvas';
+    overlay.setAttribute('aria-hidden','true');
+    document.body.appendChild(overlay);
+    context=overlay.getContext('2d',{alpha:true});
+    if (!context) { diagnostic.lastError='Could not create overlay canvas context'; statusText=diagnostic.lastError; }
+    return overlay;
+  }
+
+  function viewDirection(data) {
+    if (data.camera?.direction) return data.camera.direction;
+    const yaw=data.player?.yaw ?? 0, pitch=data.player?.pitch ?? 0;
+    return { x:-Math.sin(yaw)*Math.cos(pitch), y:Math.sin(pitch), z:-Math.cos(yaw)*Math.cos(pitch) };
+  }
+
+  function closestTarget(data, maxDegrees, visibleOnly=false) {
+    if (!data?.player?.position) return null;
+    const eye=data.camera?.position ?? {
+      x:data.player.position.x, y:data.player.position.y+(data.player.eyeHeight ?? 1.65), z:data.player.position.z,
+    };
+    const forward=viewDirection(data);
+    const maxDot=Math.cos(Math.max(.05,Number(maxDegrees)||1)*Math.PI/180);
+    let best=null;
+    for (const actor of aliveTargets(data)) {
+      if (visibleOnly && actor.visible === false) continue;
+      const head=positionAt(actor, actor.headHeight ?? Math.max(1.4,Math.min(2.05,Number(actor.height)*.92||1.72)));
+      const dx=head.x-eye.x,dy=head.y-eye.y,dz=head.z-eye.z;
+      const distance=Math.hypot(dx,dy,dz)||1;
+      const dot=(dx*forward.x+dy*forward.y+dz*forward.z)/distance;
+      if (dot<maxDot) continue;
+      const angle=Math.acos(Math.min(1,Math.max(-1,dot)))*180/Math.PI;
+      if (!best || angle<best.angle || (angle===best.angle && distance<best.distance)) best={actor,head,angle,distance};
     }
-    if (!target) return;
-    const dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
-    const desiredYaw = Math.atan2(-dx, -dz), desiredPitch = Math.atan2(dy, Math.hypot(dx, dz));
-    let yawDelta = desiredYaw - yaw;
-    while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
-    while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
-    const pitchDelta = desiredPitch - pitch, raw = Number(packet.sensitivity);
-    const sensitivity = raw > 1e-5 && raw < .1 ? raw : .00061;
-    const factor = settings.mode === 'Snappy' ? 1 : 1 / Math.max(1, Number(settings.smooth) || 1);
-    const movementX = -yawDelta / sensitivity * factor, movementY = -pitchDelta / sensitivity * factor;
-    if (Math.abs(movementX) + Math.abs(movementY) < .25 || !document.pointerLockElement) return;
-    const type = 'onpointerrawupdate' in window ? 'pointerrawupdate' : 'mousemove';
-    const event = new Event(type, { bubbles: true });
-    Object.defineProperties(event, { movementX: { value: movementX }, movementY: { value: movementY }, pointerType: { value: 'mouse' } });
+    return best;
+  }
+
+  function dispatchMouseMove(deltaX,deltaY) {
+    if (!document.pointerLockElement) return false;
+    const type='onpointerrawupdate' in window?'pointerrawupdate':'mousemove';
+    const event=new Event(type,{bubbles:true});
+    Object.defineProperties(event,{
+      movementX:{value:deltaX}, movementY:{value:deltaY}, pointerType:{value:'mouse'},
+    });
     document.dispatchEvent(event);
+    return true;
   }
-  function ensureCanvas() {
-    if (canvas?.isConnected) return canvas;
-    canvas = document.createElement('canvas'); canvas.className = 'amh-esp-canvas';
-    canvas.setAttribute('aria-hidden', 'true'); document.body.appendChild(canvas);
-    ctx = canvas.getContext('2d', { alpha: true }); return canvas;
+
+  function runAimAssist(data,cfg) {
+    if (!cfg.aimEnabled || (!document.pointerLockElement) || (cfg.aimKey!=='None' && !aimHeld)) return;
+    if (data.tick != null && data.tick===lastAimTick) return;
+    lastAimTick=data.tick ?? (lastAimTick+1);
+    const target=closestTarget(data,Math.max(1,Math.min(180,Number(cfg.fov)||12)));
+    if (!target) return;
+    const dx=target.head.x-data.player.position.x;
+    const dy=target.head.y-(data.player.position.y+(data.player.eyeHeight??1.65));
+    const dz=target.head.z-data.player.position.z;
+    const desiredYaw=Math.atan2(-dx,-dz), desiredPitch=Math.atan2(dy,Math.hypot(dx,dz));
+    let yawDelta=desiredYaw-(data.player.yaw??0);
+    while(yawDelta>Math.PI)yawDelta-=Math.PI*2;
+    while(yawDelta< -Math.PI)yawDelta+=Math.PI*2;
+    const pitchDelta=desiredPitch-(data.player.pitch??0);
+    const raw=Number(data.sensitivity);
+    const sensitivity=raw>1e-5&&raw<.1?raw:.00061;
+    const smooth=cfg.mode==='Snappy'?1:Math.max(1,Number(cfg.smooth)||6);
+    const scale=1/smooth;
+    const moveX=-yawDelta/sensitivity*scale;
+    const moveY=-pitchDelta/sensitivity*scale;
+    if (Math.abs(moveX)+Math.abs(moveY)>.2) dispatchMouseMove(moveX,moveY);
   }
+
+  function fireTriggerbot(data,cfg,now) {
+    if (!cfg.triggerbot || !document.pointerLockElement || now-lastShotAt<Math.max(70,Number(cfg.triggerDelay)||120)) return;
+    const target=closestTarget(data,Math.max(.1,Math.min(8,Number(cfg.triggerTolerance)||1.25)),true);
+    if (!target) return;
+    const canvas=gameCanvas();
+    if (!canvas) return;
+    // Route the click through the same local canvas listener as a real shot.
+    lastShotAt=now;
+    canvas.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,buttons:1}));
+    setTimeout(()=>canvas.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,button:0,buttons:0})),35);
+  }
+
+  function drawActor(data,actor,rect,cfg) {
+    const height=Number(actor.height)||1.8;
+    const headWorld=positionAt(actor,actor.headHeight ?? height*.92);
+    const feetWorld=positionAt(actor,.04);
+    const head=project(data,headWorld,rect),feet=project(data,feetWorld,rect);
+    if(!head||!feet)return;
+    const h=Math.max(3,feet.y-head.y),w=Math.max(3,h*.38),x=head.x-w/2,y=head.y;
+    if(cfg.boxes){context.strokeStyle=colorFor(cfg,'boxes');context.lineWidth=1.5;context.strokeRect(x,y,w,h);}
+    if(cfg.health){
+      const max=Number(actor.maxHealth)||100,health=Number(actor.health);
+      const pct=Math.max(0,Math.min(1,Number.isFinite(health)?health/max:1));
+      context.fillStyle='#090d10dd';context.fillRect(x-6,y,3,h);
+      context.fillStyle=colorFor(cfg,'health');context.fillRect(x-6,y+h*(1-pct),3,h*pct);
+    }
+    if(cfg.head){context.beginPath();context.arc(head.x,head.y,Math.max(3,Math.min(16,h*.09)),0,Math.PI*2);context.strokeStyle=colorFor(cfg,'head');context.lineWidth=1.5;context.stroke();}
+    if(cfg.skeleton){
+      const points=[head,project(data,positionAt(actor,height*.78),rect),project(data,positionAt(actor,height*.48),rect),project(data,positionAt(actor,height*.08),rect)];
+      context.strokeStyle=colorFor(cfg,'skeleton');context.lineWidth=1.35;context.beginPath();
+      for(let i=0;i<points.length-1;i++)if(points[i]&&points[i+1]){context.moveTo(points[i].x,points[i].y);context.lineTo(points[i+1].x,points[i+1].y);}
+      const shoulder=points[1],hip=points[2];
+      if(shoulder&&hip){context.moveTo(shoulder.x-w*.32,shoulder.y);context.lineTo(shoulder.x+w*.32,shoulder.y);context.moveTo(shoulder.x,shoulder.y);context.lineTo(hip.x,hip.y);context.moveTo(hip.x-w*.18,hip.y);context.lineTo(hip.x+w*.18,hip.y);}
+      context.stroke();
+    }
+  }
+
   function draw(now) {
-    if (disposed) return;
-    requestAnimationFrame(draw);
-    if (now - lastFrame < 1000 / 30) return;
-    lastFrame = now;
-    const settings = cfg(), packet = snapshot, targetCanvas = document.querySelector('canvas.al-stage-canvas');
-    if (!packet || now - lastSnapshotAt > 500 || !targetCanvas) {
-      if (canvas) canvas.style.display = 'none';
-      heldAim = false; return;
+    if(disposed)return;
+    rafId=requestAnimationFrame(draw);
+    if(now-frameTime<1000/30)return;
+    frameTime=now;
+    const cfg=settings(),canvas=gameCanvas();
+    diagnostic.canvas=!!canvas;
+    if(!packet||now-receivedAt>600||!canvas){
+      if(overlay)overlay.style.display='none';
+      statusText=!canvas?'Training canvas not found — start a practice session.':'Waiting for live worker snapshots…';
+      return;
     }
-    const overlay = ensureCanvas(), rect = targetCanvas.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) { overlay.style.display = 'none'; return; }
-    const dpr = Math.min(1.5, Math.max(1, devicePixelRatio || 1));
-    overlay.style.display = 'block'; overlay.style.left = `${rect.left}px`; overlay.style.top = `${rect.top}px`;
-    overlay.style.width = `${rect.width}px`; overlay.style.height = `${rect.height}px`;
-    const width = Math.max(1, Math.round(rect.width * dpr)), height = Math.max(1, Math.round(rect.height * dpr));
-    if (overlay.width !== width || overlay.height !== height) { overlay.width = width; overlay.height = height; }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, rect.width, rect.height);
-    if (settings.circle) {
-      const halfFov = Math.max(5, Math.min(180, Number(settings.fov) || 90)) * Math.PI / 360;
-      const cameraFov = Math.max(25, Math.min(130, Number(packet.fov) || 103)) * Math.PI / 180;
-      const radius = Math.max(2, Math.min(rect.width / 2, rect.height / 2, rect.height / 2 * Math.tan(halfFov) / Math.tan(cameraFov / 2)));
-      ctx.beginPath(); ctx.arc(rect.width / 2, rect.height / 2, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = colorFor(settings, 'fov'); ctx.lineWidth = 1.5; ctx.stroke();
+    const layer=ensureOverlay(),rect=canvas.getBoundingClientRect();
+    if(!context||rect.width<2||rect.height<2){layer.style.display='none';statusText='Training canvas is present; waiting for a drawable frame.';return;}
+    const dpr=Math.min(1.5,Math.max(1,window.devicePixelRatio||1));
+    Object.assign(layer.style,{display:'block',left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`});
+    const width=Math.max(1,Math.round(rect.width*dpr)),height=Math.max(1,Math.round(rect.height*dpr));
+    if(layer.width!==width||layer.height!==height){layer.width=width;layer.height=height;}
+    context.setTransform(dpr,0,0,dpr,0,0);context.clearRect(0,0,rect.width,rect.height);
+    if(cfg.circle){
+      const aimFov=Math.max(1,Math.min(180,Number(cfg.fov)||12))*Math.PI/360;
+      const cameraFov=Math.max(25,Math.min(130,Number(packet.fov)||103))*Math.PI/360;
+      const radius=Math.min(rect.width,rect.height)/2*Math.tan(aimFov)/Math.tan(cameraFov);
+      context.beginPath();context.arc(rect.width/2,rect.height/2,Math.max(2,radius),0,Math.PI*2);
+      context.strokeStyle=colorFor(cfg,'fov');context.lineWidth=1.5;context.stroke();
     }
-    if (settings.boxes || settings.health || settings.head || settings.skeleton) {
-      const projectActor = makeProjector(packet, rect);
-      for (const actor of aliveTargets(packet)) {
-        const project = projectActor(actor), head = project(actor.headHeight ?? 1.72), feet = project(.08);
-        if (!head || !feet) continue;
-        const h = Math.max(4, feet.y - head.y), w = Math.max(4, h * .38), x = head.x - w / 2, y = head.y;
-        if (settings.boxes) { ctx.strokeStyle = colorFor(settings, 'boxes'); ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h); }
-        if (settings.health) {
-          const pct = Math.max(0, Math.min(1, Number(actor.health ?? actor.maxHealth ?? 100) / (Number(actor.maxHealth) || 100)));
-          ctx.fillStyle = '#090d10dd'; ctx.fillRect(x - 6, y, 3, h);
-          ctx.fillStyle = colorFor(settings, 'health'); ctx.fillRect(x - 6, y + h * (1 - pct), 3, h * pct);
-        }
-        if (settings.head) { ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(3, Math.min(16, h * .09)), 0, Math.PI * 2); ctx.strokeStyle = colorFor(settings, 'head'); ctx.lineWidth = 1.5; ctx.stroke(); }
-        if (settings.skeleton) {
-          const neck=project(1.52), shoulder=project(1.43), hip=project(.85), knee=project(.45);
-          const sl=shoulder&&{...shoulder,x:shoulder.x-w*.3},sr=shoulder&&{...shoulder,x:shoulder.x+w*.3};
-          const hl=hip&&{...hip,x:hip.x-w*.17},hr=hip&&{...hip,x:hip.x+w*.17};
-          const kl=knee&&{...knee,x:knee.x-w*.14},kr=knee&&{...knee,x:knee.x+w*.14};
-          const fl=feet&&{...feet,x:feet.x-w*.18},fr=feet&&{...feet,x:feet.x+w*.18};
-          ctx.strokeStyle=colorFor(settings,'skeleton');ctx.lineWidth=1.4;ctx.beginPath();
-          for(const [a,b] of [[head,neck],[neck,sl],[neck,sr],[sl,hl],[sr,hr],[hl,hr],[hl,kl],[hr,kr],[kl,fl],[kr,fr]])if(a&&b){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}ctx.stroke();
-        }
-      }
-    }
-    aim(packet, settings);
+    const targets=aliveTargets(packet);diagnostic.targets=targets.length;
+    if(cfg.boxes||cfg.health||cfg.head||cfg.skeleton)for(const actor of targets)drawActor(packet,actor,rect,cfg);
+    runAimAssist(packet,cfg);
+    fireTriggerbot(packet,cfg,now);
+    statusText=`ESP live · ${targets.length} target${targets.length===1?'':'s'} · aim ${cfg.aimEnabled?(cfg.aimKey==='None'?'AUTO':cfg.aimKey.replace('AltLeft','Left Alt')):'OFF'} · trigger ${cfg.triggerbot?'ON':'OFF'}`;
   }
-  addEventListener('aim-cheat-snapshot', event => { snapshot=event.detail;lastSnapshotAt=performance.now();if(cfg().aimKey==='None')aim(snapshot,cfg()); });
-  addEventListener('aim-match-aimkey-change', () => { heldAim=false;lastAimTick=-1; });
-  addEventListener('keydown', event => {
-    if (editable(event.target)) return;
-    if (cfg().aimKey !== 'None' && event.code === cfg().aimKey) heldAim = true;
-  }, true);
-  addEventListener('keyup', event => { if (event.code === cfg().aimKey) heldAim = false; }, true);
-  addEventListener('mousedown', event => { if (cfg().aimKey === 'Mouse2' && event.button === 2) heldAim = true; }, true);
-  addEventListener('mouseup', event => { if (event.button === 2) heldAim = false; }, true);
-  addEventListener('contextmenu', event => { if (cfg().aimKey === 'Mouse2' && document.pointerLockElement) event.preventDefault(); }, true);
-  window.__aimMatchCheatRuntime = { snapshot: () => snapshot, dispose: () => { disposed=true;canvas?.remove(); } };
+
+  let aimHeld=false;
+  window.addEventListener('aim-cheat-snapshot',event=>{
+    const next=event.detail;
+    if(!next?.player?.position||!Array.isArray(next.actors)){statusText='Worker connected but snapshot data is invalid.';return;}
+    packet=next;receivedAt=performance.now();diagnostic.snapshots++;
+  });
+  window.addEventListener('aim-cheat-status',event=>{
+    diagnostic.lastError=event.detail?.error??null;
+    if(diagnostic.lastError)statusText=`Worker snapshot error: ${diagnostic.lastError}`;
+  });
+  window.addEventListener('aim-match-aimkey-change',()=>{aimHeld=false;lastAimTick=null;});
+  window.addEventListener('keydown',event=>{
+    if(editable(event.target))return;
+    if(settings().aimKey!=='None'&&event.code===settings().aimKey)aimHeld=true;
+  },true);
+  window.addEventListener('keyup',event=>{if(event.code===settings().aimKey)aimHeld=false;},true);
+  window.addEventListener('mousedown',event=>{if(settings().aimKey==='Mouse2'&&event.button===2)aimHeld=true;},true);
+  window.addEventListener('mouseup',event=>{if(event.button===2)aimHeld=false;},true);
+  window.addEventListener('contextmenu',event=>{if(settings().aimKey==='Mouse2'&&document.pointerLockElement)event.preventDefault();},true);
+
+  window.__aimMatchCheatRuntime={
+    status:()=>({text:statusText,...diagnostic,ageMs:packet?performance.now()-receivedAt:null,phase:packet?.phase??null}),
+    snapshot:()=>packet,
+    dispose:()=>{disposed=true;if(rafId)cancelAnimationFrame(rafId);overlay?.remove();overlay=null;context=null;},
+  };
   requestAnimationFrame(draw);
 })();

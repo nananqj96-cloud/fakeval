@@ -26,6 +26,7 @@ jobs:
           $files = @(
             'app/main.js',
             'app/preload.js',
+            'app/worker-test-main.cjs',
             'app/package.json',
             'app/package-lock.json',
             'app/match-cheats.js',
@@ -74,31 +75,19 @@ jobs:
         run: npm ci
         working-directory: app
 
-      - name: Build Windows portable app and installer
-        run: npm run build
+      - name: Build Windows installer
+        run: npm run prebuild; npx electron-builder --win nsis
         working-directory: app
 
-      - name: Generate executable checksums
+      - name: Generate installer checksum
         shell: pwsh
         run: |
-          Get-FileHash app/dist/openVaim.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim.exe" } | Set-Content app/dist/openVaim-portable.sha256
           Get-FileHash app/dist/openVaim-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim-Setup.exe" } | Set-Content app/dist/openVaim-installer.sha256
-
-      - name: Upload portable app
-        uses: actions/upload-artifact@v4
-        with:
-          name: openVaim-1.5.0-cheats-portable-Windows
-          path: |
-            app/dist/openVaim.exe
-            app/dist/openVaim-portable.sha256
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 30
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: openVaim-1.5.0-cheats-installer-Windows
+          name: openVaim-1.5.0-cheats-fixed-installer-Windows
           path: |
             app/dist/openVaim-Setup.exe
             app/dist/openVaim-installer.sha256

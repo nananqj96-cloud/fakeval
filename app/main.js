@@ -962,6 +962,9 @@ function createWindow(url) {
       win.webContents.insertCSS(UI_CSS),
       win.webContents.insertCSS(THEME_CSS),
       win.webContents.insertCSS(OFFLINE_CSS),
+      win.webContents.insertCSS(MATCH_RUNTIME_CSS),
+      win.webContents.insertCSS(MATCH_CHEATS_CSS),
+      win.webContents.insertCSS(MATCH_HOME_CSS),
       win.webContents.insertCSS(VALORANT_IMPORT_CSS),
       win.webContents.insertCSS(RELEASE_UPDATES_CSS),
       win.webContents.mainFrame.executeJavaScript(STARTUP_SCREEN_RUN).catch((err) => console.log(`STARTUP SCREEN: ${err}`)),
@@ -971,6 +974,13 @@ function createWindow(url) {
 
   win.webContents.on("before-input-event", (event, input) => {
     if (input.type !== "keyDown") return;
+    // INSERT is the match overlay shortcut. Electron receives this before Chromium,
+    // including while the game's worker canvas owns pointer lock; forward a safe IPC
+    // fallback instead of relying solely on DOM keyboard routing.
+    if ((input.key === "Insert" || input.code === "Insert") && input.isAutoRepeat !== true) {
+      win.webContents.send("aim:match-cheats-toggle");
+      return;
+    }
     if (input.key === "F11") {
       win.setFullScreen(!win.isFullScreen());
       event.preventDefault();

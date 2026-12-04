@@ -4,6 +4,17 @@
 // out of fullscreen.
 const { contextBridge, ipcRenderer, webFrame } = require("electron");
 
+// Electron sees keyboard input before Chromium routes it to the focused canvas. Keep
+// this native fallback for the match overlay, while the renderer also handles DOM keydown.
+const matchCheatToggleListeners = new Set();
+let pendingMatchCheatToggles = 0;
+ipcRenderer.on("aim:match-cheats-toggle", () => {
+  if (!matchCheatToggleListeners.size) { pendingMatchCheatToggles += 1; return; }
+  for (const callback of matchCheatToggleListeners) {
+    try { callback(); } catch (error) { console.warn("Match overlay toggle:", error); }
+  }
+});
+
 // new-player-defaults-v1 (14 Nov 2026): a brand-new player (nothing saved yet for the game's address)
 // starts with Kuronami melee, Champions 2021 Vandal, Recon Phantom and every pre-aim aid off. Runs before
 // any page script; a player with saved data (e.g. updating from 1.3.0) is left exactly as they were.
@@ -47,6 +58,19 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
     setVsync: on => ipcRenderer.invoke("aim:valorant:vsync", on),
   },
   fullscreen: () => ipcRenderer.send("aim:fullscreen"),
+  // The native before-input-event fallback makes INSERT work if canvas pointer-lock or
+  // worker input routing prevents the page's regular keydown listener from seeing it.
+  matchCheats: {
+    onToggle: (callback) => {
+      if (typeof callback !== "function") return () => {};
+      matchCheatToggleListeners.add(callback);
+      while (pendingMatchCheatToggles > 0) {
+        pendingMatchCheatToggles -= 1;
+        try { callback(); } catch (error) { console.warn("Match overlay toggle:", error); }
+      }
+      return () => matchCheatToggleListeners.delete(callback);
+    },
+  },
   // exit-button-v1 (exit-button.js): close the app (main.js checks it comes from the trainer window).
   quit: () => ipcRenderer.send("aim:app:quit"),
   // Backups panel (lobby-bar.js); see backups.js.

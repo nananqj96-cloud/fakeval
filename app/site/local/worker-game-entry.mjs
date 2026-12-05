@@ -10,6 +10,7 @@ import {gameClock as recordingClock} from './recording-clock.mjs';
 import {detailedCapture} from './performance-capture.mjs';
 import {attachGpuFenceRecovery} from './gpu-fence-recovery.mjs';
 import {createNativeLink} from './native-link.mjs';
+import {mapCheatActors} from './cheat-snapshot.mjs';
 /* settings-to-worker-v1 (14 Nov 2026): apply the saved display settings (enemy outline colour/width/on-off, target pulse,
    hit bursts, ball colour) in the worker's copy of the game. On the page this is done by a Vue settings store the worker
    never creates, so outlines stayed yellow. Runs at start and whenever the page saves al-display-settings-v1
@@ -40,9 +41,9 @@ function makeAudio(){
 }
 function flush(force=false){
  if(!settings)return;const now=performance.now();if(!force&&now-lastBatch<16)return;lastBatch=now;
- // Feed the page a fresh view of the local training scene at 20 Hz. Do not key this
+ // Feed the page a fresh view of the local training scene at display cadence. Do not key this
  // to a particular phase string: upstream scenario phases can vary between modes.
- if(now-lastCheatSnapshot>=50){
+ if(now-lastCheatSnapshot>=16){
   lastCheatSnapshot=now;
   try{
    const scene=globalThis.__aimWorkerScene;
@@ -58,7 +59,7 @@ function flush(force=false){
      if(world?.length===16){const x=-world[8],y=-world[9],z=-world[10],n=Math.hypot(x,y,z)||1;direction={x:x/n,y:y/n,z:z/n}}
      cameraData={position:vector(world?.length===16?{x:world[12],y:world[13],z:world[14]}:camera.position),direction,view:view?.length===16?Array.from(view):null,projection:projection?.length===16?Array.from(projection):null};
     }
-    const actors=sample.actors.filter(a=>a&&a.alive!==false&&a.position).map(a=>({id:a.id??a.actorId??a.templateId,team:a.team??a.teamId,alive:a.alive!==false,visible:a.visible!==false,isPlayer:a.isPlayer===true,position:vector(a.position),offset:vector(a.offset),health:Number(a.health),maxHealth:Number(a.maxHealth),height:Number(a.height),headHeight:Number(a.headHeight)}));
+    const actors=mapCheatActors(sample.actors,globalThis.__aimCanSeeTarget);
     const player=sample.player;
     send({type:'cheat-snapshot',data:{tick:sample.tick,phase:settings.phase?.current??'unknown',fov:Number(camera?.fov??sample.fov??sample.camera?.fov)||103,sensitivity:Number(globalThis.__aimLookSens??settings.sensitivity?.current)||0,camera:cameraData,player:{id:player.id,position:vector(player.position),yaw:Number(player.yaw??player.rotation?.y)||0,pitch:Number(player.pitch??player.rotation?.x)||0,eyeHeight:Number(player.eyeHeight)||1.65},actors}});
    }else if(now-(globalThis.__aimLastCheatDiagnostic??0)>1000){

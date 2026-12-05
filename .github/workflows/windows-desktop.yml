@@ -33,6 +33,7 @@ jobs:
             'app/match-cheats.css',
             'app/match-cheat-runtime.js',
             'app/site/local/worker-game-entry.mjs',
+            'app/site/local/cheat-snapshot.mjs',
             'app/site/local/threaded-game-bridge.mjs'
           )
           foreach ($relative in $files) {

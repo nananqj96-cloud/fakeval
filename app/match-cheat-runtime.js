@@ -7,6 +7,9 @@
   let receivedAt = 0;
   let lastAimTick = null;
   let lastShotAt = 0;
+  let triggerHeld = false;
+  let triggerCanvas = null;
+  let triggerReleaseTimer = 0;
   let overlay = null;
   let context = null;
   let frameTime = 0;
@@ -93,8 +96,12 @@
     const maxDot=Math.cos(Math.max(.05,Number(maxDegrees)||1)*Math.PI/180);
     let best=null;
     for (const actor of aliveTargets(data)) {
-      if (visibleOnly && actor.visible === false) continue;
-      const head=positionAt(actor, actor.headHeight ?? Math.max(1.4,Math.min(2.05,Number(actor.height)*.92||1.72)));
+      if (visibleOnly && actor.visible !== true) continue;
+      const bodyHeight=Number.isFinite(Number(actor.height))&&Number(actor.height)>=.5&&Number(actor.height)<=3.5?Number(actor.height):1.8;
+      const suppliedHead=Number(actor.headHeight);
+      const headHeight=Number.isFinite(suppliedHead)&&suppliedHead>=.5&&suppliedHead<=bodyHeight?suppliedHead:bodyHeight*.92;
+      const head=positionAt(actor,headHeight);
+      if(![head.x,head.y,head.z].every(Number.isFinite))continue;
       const dx=head.x-eye.x,dy=head.y-eye.y,dz=head.z-eye.z;
       const distance=Math.hypot(dx,dy,dz)||1;
       const dot=(dx*forward.x+dy*forward.y+dz*forward.z)/distance;
@@ -120,7 +127,8 @@
     if (!cfg.aimEnabled || (!document.pointerLockElement) || (cfg.aimKey!=='None' && !aimHeld)) return;
     if (data.tick != null && data.tick===lastAimTick) return;
     lastAimTick=data.tick ?? (lastAimTick+1);
-    const target=closestTarget(data,Math.max(1,Math.min(180,Number(cfg.fov)||12)));
+    // Only steer toward bots explicitly marked visible by the simulation snapshot.
+    const target=closestTarget(data,Math.max(1,Math.min(180,Number(cfg.fov)||12)),true);
     if (!target) return;
     const dx=target.head.x-data.player.position.x;
     const dy=target.head.y-(data.player.position.y+(data.player.eyeHeight??1.65));
@@ -139,21 +147,38 @@
     if (Math.abs(moveX)+Math.abs(moveY)>.2) dispatchMouseMove(moveX,moveY);
   }
 
+  function releaseTrigger() {
+    if(triggerReleaseTimer){clearTimeout(triggerReleaseTimer);triggerReleaseTimer=0;}
+    if(!triggerHeld)return;
+    triggerHeld=false;
+    const canvas=triggerCanvas?.isConnected?triggerCanvas:gameCanvas();
+    triggerCanvas=null;
+    if(canvas)canvas.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,button:0,buttons:0}));
+  }
+
   function fireTriggerbot(data,cfg,now) {
-    if (!cfg.triggerbot || !document.pointerLockElement || now-lastShotAt<Math.max(70,Number(cfg.triggerDelay)||120)) return;
-    const target=closestTarget(data,Math.max(.1,Math.min(8,Number(cfg.triggerTolerance)||1.25)),true);
-    if (!target) return;
+    const target=cfg.triggerbot&&document.pointerLockElement
+      ?closestTarget(data,Math.max(.1,Math.min(8,Number(cfg.triggerTolerance)||1.25)),true)
+      :null;
+    // A lost target, disabled option, or lost pointer lock must never leave primary fire held.
+    if(!target){releaseTrigger();return;}
+    if(triggerHeld||now-lastShotAt<Math.max(70,Number(cfg.triggerDelay)||120))return;
     const canvas=gameCanvas();
-    if (!canvas) return;
-    // Route the click through the same local canvas listener as a real shot.
+    if(!canvas)return;
     lastShotAt=now;
+    triggerHeld=true;
+    triggerCanvas=canvas;
     canvas.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,buttons:1}));
-    setTimeout(()=>canvas.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,cancelable:true,button:0,buttons:0})),35);
+    // Independent failsafe: a dropped snapshot/frame still releases the synthetic press.
+    triggerReleaseTimer=setTimeout(()=>{triggerReleaseTimer=0;releaseTrigger();},35);
   }
 
   function drawActor(data,actor,rect,cfg) {
-    const height=Number(actor.height)||1.8;
-    const headWorld=positionAt(actor,actor.headHeight ?? height*.92);
+    const rawHeight=Number(actor.height);
+    const height=Number.isFinite(rawHeight)&&rawHeight>=.5&&rawHeight<=3.5?rawHeight:1.8;
+    const rawHead=Number(actor.headHeight);
+    const headHeight=Number.isFinite(rawHead)&&rawHead>=.5&&rawHead<=height?rawHead:height*.92;
+    const headWorld=positionAt(actor,headHeight);
     const feetWorld=positionAt(actor,.04);
     const head=project(data,headWorld,rect),feet=project(data,feetWorld,rect);
     if(!head||!feet)return;
@@ -167,11 +192,12 @@
     }
     if(cfg.head){context.beginPath();context.arc(head.x,head.y,Math.max(3,Math.min(16,h*.09)),0,Math.PI*2);context.strokeStyle=colorFor(cfg,'head');context.lineWidth=1.5;context.stroke();}
     if(cfg.skeleton){
-      const points=[head,project(data,positionAt(actor,height*.78),rect),project(data,positionAt(actor,height*.48),rect),project(data,positionAt(actor,height*.08),rect)];
-      context.strokeStyle=colorFor(cfg,'skeleton');context.lineWidth=1.35;context.beginPath();
-      for(let i=0;i<points.length-1;i++)if(points[i]&&points[i+1]){context.moveTo(points[i].x,points[i].y);context.lineTo(points[i+1].x,points[i+1].y);}
-      const shoulder=points[1],hip=points[2];
-      if(shoulder&&hip){context.moveTo(shoulder.x-w*.32,shoulder.y);context.lineTo(shoulder.x+w*.32,shoulder.y);context.moveTo(shoulder.x,shoulder.y);context.lineTo(hip.x,hip.y);context.moveTo(hip.x-w*.18,hip.y);context.lineTo(hip.x+w*.18,hip.y);}
+      const yaw=Number.isFinite(Number(actor.yaw))?Number(actor.yaw):0,sideX=Math.cos(yaw),sideZ=-Math.sin(yaw),shoulderWidth=height*.18,hipWidth=height*.12;
+      const point=(side,heightAt)=>{const base=positionAt(actor,heightAt);return project(data,{x:base.x+sideX*side,y:base.y,z:base.z+sideZ*side},rect);};
+      const neck=point(0,height*.86),shoulderL=point(-shoulderWidth,height*.78),shoulderR=point(shoulderWidth,height*.78),elbowL=point(-shoulderWidth*1.5,height*.62),elbowR=point(shoulderWidth*1.5,height*.62),handL=point(-shoulderWidth*1.65,height*.48),handR=point(shoulderWidth*1.65,height*.48),spine=point(0,height*.62),pelvis=point(0,height*.50),hipL=point(-hipWidth,height*.49),hipR=point(hipWidth,height*.49),kneeL=point(-hipWidth*1.1,height*.28),kneeR=point(hipWidth*1.1,height*.28),ankleL=point(-hipWidth*1.15,height*.08),ankleR=point(hipWidth*1.15,height*.08),footL=point(-hipWidth*1.7,height*.04),footR=point(hipWidth*1.7,height*.04);
+      const lines=[[head,neck],[neck,shoulderL],[shoulderL,elbowL],[elbowL,handL],[neck,shoulderR],[shoulderR,elbowR],[elbowR,handR],[neck,spine],[spine,pelvis],[pelvis,hipL],[hipL,kneeL],[kneeL,ankleL],[ankleL,footL],[pelvis,hipR],[hipR,kneeR],[kneeR,ankleR],[ankleR,footR]];
+      context.strokeStyle=colorFor(cfg,'skeleton');context.lineWidth=1.4;context.beginPath();
+      for(const [from,to] of lines)if(from&&to){context.moveTo(from.x,from.y);context.lineTo(to.x,to.y);}
       context.stroke();
     }
   }
@@ -179,7 +205,7 @@
   function draw(now) {
     if(disposed)return;
     rafId=requestAnimationFrame(draw);
-    if(now-frameTime<1000/30)return;
+    if(now-frameTime<1000/60)return;
     frameTime=now;
     const cfg=settings(),canvas=gameCanvas();
     diagnostic.canvas=!!canvas;
@@ -228,11 +254,14 @@
   window.addEventListener('mousedown',event=>{if(settings().aimKey==='Mouse2'&&event.button===2)aimHeld=true;},true);
   window.addEventListener('mouseup',event=>{if(event.button===2)aimHeld=false;},true);
   window.addEventListener('contextmenu',event=>{if(settings().aimKey==='Mouse2'&&document.pointerLockElement)event.preventDefault();},true);
+  window.addEventListener('blur',releaseTrigger);
+  window.addEventListener('pagehide',releaseTrigger);
+  if(document.addEventListener)document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)releaseTrigger();});
 
   window.__aimMatchCheatRuntime={
     status:()=>({text:statusText,...diagnostic,ageMs:packet?performance.now()-receivedAt:null,phase:packet?.phase??null}),
     snapshot:()=>packet,
-    dispose:()=>{disposed=true;if(rafId)cancelAnimationFrame(rafId);overlay?.remove();overlay=null;context=null;},
+    dispose:()=>{disposed=true;releaseTrigger();if(rafId)cancelAnimationFrame(rafId);overlay?.remove();overlay=null;context=null;},
   };
   requestAnimationFrame(draw);
 })();

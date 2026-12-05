@@ -78,6 +78,14 @@ fs.readFileSync=function(file,...args){
  if(typeof file==='string'&&/site[\\/]aim-ui[\\/]scenario-loading\.mjs$/.test(file)){
   let s=Buffer.isBuffer(value)?value.toString():value;const anchor='export function runScenarioLoading(prepare, workshop = null) {';assert.equal(s.split(anchor).length,2);s=s.replace(anchor,anchor+'\n  if(globalThis.__aimWorkerThread)return globalThis.__aimWorkerRunLoading(prepare,workshop);');value=Buffer.isBuffer(value)?Buffer.from(s):s;
  }
+ if(typeof file==='string'&&/site[\\/](?:_assets[\\/]r20261021-1[\\/])?next[\\/]js[\\/]CnrSARj_\.js$/.test(file)){
+  let s=Buffer.isBuffer(value)?value.toString():value;
+  // Expose the simulation's own wall/smoke-aware sight test to the local cheat snapshot producer.
+  const sight='aE=c=>({';
+  assert.equal(s.split(sight).length,2,'worker sight-test hook');
+  s=s.replace(sight,'aE=c=>(globalThis.__aimCanSeeTarget=tE,{');
+  value=Buffer.isBuffer(value)?Buffer.from(s):s;
+ }
  if(typeof file==='string'&&/site[\\/](?:_assets[\\/]r20261021-1[\\/])?next[\\/]js[\\/]OkAdunfX\.js$/.test(file)){
   let s=Buffer.isBuffer(value)?value.toString():value;
   const anchor='function Jy(e,t,n,s={}){';assert.equal(s.split(anchor).length,2);

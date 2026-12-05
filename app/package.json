@@ -12,7 +12,7 @@
     "prebuild": "node ../scripts/build-scenarios.mjs",
     "build": "electron-builder --win portable nsis",
     "check": "node ../scripts/build-scenarios.mjs --check",
-    "test:match-cheats": "node ../scripts/test-match-cheats.cjs && node ../scripts/test-match-cheat-runtime.cjs"
+    "test:match-cheats": "node ../scripts/test-match-cheats.cjs && node ../scripts/test-match-cheat-runtime.cjs && node ../scripts/test-cheat-snapshot.cjs"
   },
   "build": {
     "appId": "local.aimtrainer.offline",

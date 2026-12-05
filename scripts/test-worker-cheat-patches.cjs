@@ -37,6 +37,8 @@ if(visualBundle){
   const disposeReplacement='Yu=()=>{globalThis.__aimWorkerResetCheatVisuals?.();if(globalThis.__aimDrillPreparation';
   assert.equal(integrated.split(dispose).length,2,'renderer dispose anchor remains unique in current upstream');
   assert.match(launcher,/s\.replace\(disposeHook,'Yu=\(\)=>\{globalThis\.__aimWorkerResetCheatVisuals/,'dispose patch must modify the existing arrow function, not redeclare it');
+  assert.match(launcher,/__aimWorkerApplyCheatVisuals\?\.\(r,de\?hs\(de\)\.player:null\)/,'render patch reads the player in the enclosing scope instead of the block-scoped ce local');
+  assert.doesNotMatch(launcher,/__aimWorkerApplyCheatVisuals\?\.\(r,ce\.player\)/,'render patch must not reference the block-scoped ce local outside its if block');
   assert.doesNotMatch(launcher,/s\.replace\(disposeHook,'const Yu=/,'a const declaration inside the minified sequence would break module parsing');
   integrated=integrated.replace(dispose,disposeReplacement);
   const workerEntry=fs.readFileSync(path.join(__dirname,'../app/site/local/worker-game-entry.mjs'),'utf8');

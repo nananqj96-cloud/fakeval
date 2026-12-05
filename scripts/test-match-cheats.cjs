@@ -35,6 +35,10 @@ const context = {
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../app/match-cheats.js'), 'utf8'), context, { filename: 'match-cheats.js' });
 const api = window.__aimMatchCheats;
 assert(api, 'cheat controller should be installed');
+assert.equal(api.settings().autoShot,false,'silent auto shot is opt-in');
+assert.equal(api.settings().thirdPerson,false,'third-person view is opt-in');
+assert.equal(api.settings().spinbot,false,'spinbot is opt-in');
+assert.equal(api.settings().wireframe,false,'model wireframe is opt-in');
 function keydown(overrides = {}) {
   const event = { code: 'Insert', key: 'Insert', repeat: false, target: { tagName: 'CANVAS', closest: () => null }, prevented: false, stopped: false,
     preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...overrides };
@@ -51,6 +55,9 @@ keydown();
 assert.equal(body.children.length, 1, 'INSERT opens the menu');
 assert.equal(document.pointerLockElement, null, 'opening the menu releases pointer lock for UI interaction');
 assert.equal(body.children[0].isConnected, true);
+assert.match(body.children[0].innerHTML,/data-tab="visuals"[\s\S]*data-tab="aim"[\s\S]*data-tab="player"/,'cheat panel is organized into feature tabs');
+assert.match(body.children[0].innerHTML,/data-key="autoShot"/,'auto shot has an explicit setting');
+assert.match(body.children[0].innerHTML,/data-key="thirdPerson"[\s\S]*data-key="spinbot"[\s\S]*data-key="wireframe"/,'player/model controls are exposed');
 keydown({ repeat: true });
 assert.equal(body.children[0].isConnected, true, 'key repeat does not close the menu');
 keydown();

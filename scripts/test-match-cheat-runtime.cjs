@@ -59,8 +59,31 @@ const flick=drawCalls.moveDeltas.at(-1)[0],fullSnap=Math.atan2(1.2,10)/.00061;
 assert(Math.abs(flick)>0&&Math.abs(flick)<fullSnap*.5,'Snappy mode makes a fast eased flick rather than a full instant snap');
 assert.equal(window.__aimMatchCheatRuntime.status().snapshots,1,'runtime reports the received scene snapshot');
 
+// Renderer hook offsets only the camera position for third-person and restores models/materials on disable.
+const makeMaterial=()=>({wireframe:false,userData:{},emissive:{set(value){this.value=value;}},clone(){return makeMaterial();}});
+const localMesh={name:'local-player-body',isMesh:true,userData:{isLocalPlayer:true},rotation:{y:.25},material:makeMaterial()};
+const armsMesh={name:'viewmodel-arms',isMesh:true,userData:{isViewModel:true},rotation:{y:0},material:makeMaterial()};
+const scene={traverse(fn){fn(localMesh);fn(armsMesh);}};
+const camera={position:{z:0,clone(){return{z:this.z,copy(other){this.z=other.z;return this;}}},copy(other){this.z=other.z;}},translateZ(value){this.position.z+=value;},updateMatrixWorld(){}};
+cheatSettings.thirdPerson=true;cheatSettings.spinbot=true;cheatSettings.wireframe=true;
+const restoreCamera=window.__aimMatchCheatRender({scene,camera});
+assert.equal(camera.position.z,4.5,'third-person view offsets camera position');
+assert(localMesh.rotation.y>.25,'spinbot rotates the local model');
+assert.equal(localMesh.material.wireframe,true,'local model gets wireframe material');
+assert.equal(armsMesh.material.wireframe,true,'viewmodel arms get wireframe material');
+assert.equal(window.__aimMatchCheatRuntime.status().modelFxTargets,2,'model effect reports matching local targets');
+const galaxyShader={uniforms:{},fragmentShader:'#include <common>\n#include <color_fragment>'};
+localMesh.material.onBeforeCompile(galaxyShader);
+assert.match(galaxyShader.fragmentShader,/uAimGalaxyTime/,'wireframe shader adds animated galaxy color');
+restoreCamera();assert.equal(camera.position.z,0,'camera offset is restored outside the rendered frame');
+cheatSettings.thirdPerson=false;cheatSettings.spinbot=false;cheatSettings.wireframe=false;
+window.__aimMatchCheatRender({scene,camera});
+assert.equal(localMesh.rotation.y,.25,'disabling spinbot restores the local model rotation');
+assert.equal(localMesh.material.wireframe,false,'disabling model effects restores original materials');
+
 // Silent mode suppresses view/cursor movement while the local game hook redirects the shot.
 cheatSettings.silentAim=true;
+const circlesBeforeBareSkeleton=drawCalls.circles;cheatSettings.head=false;cheatSettings.circle=false;
 const movesBeforeSilent=drawCalls.moves;
 // A centered target fires through the local training canvas only when the triggerbot is enabled.
 now+=100;
@@ -71,39 +94,51 @@ window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{
 }}));
 stepFrame();
 assert.equal(drawCalls.moves,movesBeforeSilent,'silent aim does not move the view or inject cursor input');
+assert.equal(drawCalls.circles,circlesBeforeBareSkeleton,'skeleton draws clean bones without joint dots or a head marker');
 assert.equal(drawCalls.downs,1,'triggerbot sends a primary-button down event at a centered target');
 assert.equal(timers.length,1,'triggerbot schedules a failsafe button-up');
 timers[0].callback();
 assert.equal(drawCalls.ups,1,'triggerbot releases after a single tap');
-// A still-alive target remains eligible for another individual click after the configured interval.
-cheatSettings.silentAim=false;now+=200;
-window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:3,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-2',alive:true,visible:true,position:{x:0,y:0,z:-10},height:1.8}]}}));
+// Auto shot must fire at an on-screen enemy away from the crosshair, only while silent aim is enabled.
+cheatSettings.triggerbot=false;cheatSettings.autoShot=true;cheatSettings.silentAim=true;now+=200;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:3,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-side',alive:true,visible:true,position:{x:3,y:0,z:-10},height:1.8}]}}));
 stepFrame();
-assert.equal(drawCalls.downs,2,'triggerbot repeats a short click after the selected shot interval');
+assert.equal(drawCalls.downs,2,'silent auto shot clicks for an on-screen target away from the crosshair');
 timers[1].callback();
-assert.equal(drawCalls.ups,2,'each interval click is released independently');
+assert.equal(drawCalls.ups,2,'silent auto shot releases its click');
+// Auto shot must stay disabled without silent aim; ordinary triggerbot may repeat on its configured interval.
+cheatSettings.autoShot=true;cheatSettings.silentAim=false;now+=200;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:4,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-side',alive:true,visible:true,position:{x:3,y:0,z:-10},height:1.8}]}}));
+stepFrame();
+assert.equal(drawCalls.downs,2,'auto shot stays off unless silent aim is enabled');
+cheatSettings.autoShot=false;cheatSettings.triggerbot=true;now+=200;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:5,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-2',alive:true,visible:true,position:{x:0,y:0,z:-10},height:1.8}]}}));
+stepFrame();
+assert.equal(drawCalls.downs,3,'triggerbot repeats a short click after the selected shot interval');
+timers[2].callback();
+assert.equal(drawCalls.ups,3,'each interval click is released independently');
 // A missing target releases immediately; the timer cannot issue a duplicate mouse-up.
 now+=40;
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:4,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[]}}));
 stepFrame();
-assert.equal(drawCalls.ups,2,'triggerbot does not duplicate release after a target disappears');
-assert.equal(drawCalls.ups,2,'failsafe cannot emit a duplicate release');
+assert.equal(drawCalls.ups,3,'triggerbot does not duplicate release after a target disappears');
+assert.equal(drawCalls.ups,3,'failsafe cannot emit a duplicate release');
 // An invisible bot and an enemy outside the configured FOV are both ineligible.
 now+=100;
 const movesBeforeHidden=drawCalls.moves;
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:5,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'hidden',alive:true,visible:false,position:{x:1.2,y:0,z:-10}}]}}));
 stepFrame();
-assert.equal(drawCalls.downs,2,'triggerbot ignores bots not explicitly visible');
+assert.equal(drawCalls.downs,3,'triggerbot ignores bots not explicitly visible');
 assert.equal(drawCalls.moves,movesBeforeHidden,'aim assist ignores bots not explicitly visible');
 now+=20;
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:6,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'outside-fov',alive:true,visible:true,position:{x:20,y:0,z:-10}}]}}));
 stepFrame();
 assert.equal(drawCalls.moves,movesBeforeHidden,'aim assist does not pull onto a target outside its FOV');
-assert.equal(drawCalls.downs,2,'triggerbot does not fire outside its head accuracy window');
+assert.equal(drawCalls.downs,3,'triggerbot does not fire outside its head accuracy window');
 now+=100;
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:7,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-3',alive:true,visible:true,position:{x:0,y:0,z:-10}}]}}));
 stepFrame();
-assert.equal(drawCalls.downs,3,'triggerbot can click a later valid target');
+assert.equal(drawCalls.downs,4,'triggerbot can click a later valid target');
 window.dispatchEvent(new Event('blur'));
-assert.equal(drawCalls.ups,3,'window focus loss releases a held trigger immediately');
+assert.equal(drawCalls.ups,4,'window focus loss releases a held trigger immediately');
 console.log('Training cheat runtime tests passed (ESP, aim assist, triggerbot).');

@@ -104,6 +104,9 @@ fs.readFileSync=function(file,...args){
   s+='\nexport {Jy as __workerCreateGame,qp as __workerGameAudio};\n';
   const scheduler='s.scheduler??(me?_h():void 0)';assert.equal(s.split(scheduler).length,2);
   s=s.replace(scheduler,'s.scheduler??(globalThis.__aimWorkerThread?globalThis.__aimWorkerScheduler:(me?_h():void 0))');
+  const renderFrame='__aimRenderProbe.mark();r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRenderProbe.mark();ya();__aimRenderProbe.end()';
+  assert.equal(s.split(renderFrame).length,2,'local player model render hook');
+  s=s.replace(renderFrame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimMatchCheatRender?.(r);r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRestoreCheat?.();__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
   s=s.replace('globalThis.__aimDrillPreparation={engine:Xu,','globalThis.__aimWorkerScene={snapshot:()=>hs(de),stage:r};globalThis.__aimDrillPreparation={engine:Xu,');
   // native-render-v5 (late camera): the Godot display turns the camera by the mouse events that arrived after the game's
   // newest frame. It needs the sensitivity the frame camera used ($u: sim lookSensitivity, includes zoom) and invert-Y.

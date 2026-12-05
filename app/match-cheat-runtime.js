@@ -17,7 +17,8 @@
   let rafId = 0;
   let disposed = false;
   let statusText = 'Waiting for the training scene…';
-  let diagnostic = { snapshots: 0, targets: 0, canvas: false, lastError: null };
+  let diagnostic = { snapshots: 0, targets: 0, canvas: false, modelFxTargets: 0, lastError: null };
+  const originalMaterials=new WeakMap(),activeFxMeshes=new Set(),spinBases=new WeakMap();
 
   const settings = () => window.__aimMatchCheats?.settings?.() ?? {};
   const gameCanvas = () => document.querySelector('canvas.al-stage-canvas');
@@ -163,10 +164,17 @@
   }
 
   function fireTriggerbot(data,cfg,now) {
-    const target=cfg.triggerbot&&document.pointerLockElement
-      ?closestTarget(data,Math.max(.1,Math.min(2,Number(cfg.triggerTolerance)||.45)),true)
-      :null;
-    // One short click per configured interval while a visible head stays under the crosshair.
+    let target=null;
+    if(cfg.autoShot&&cfg.silentAim&&document.pointerLockElement){
+      const canvas=gameCanvas(),rect=canvas?.getBoundingClientRect();
+      if(rect&&rect.width>0&&rect.height>0){
+        const candidate=closestTarget(data,89,true),screen=candidate&&project(data,candidate.head,rect);
+        if(screen&&screen.x>=0&&screen.x<=rect.width&&screen.y>=0&&screen.y<=rect.height)target=candidate;
+      }
+    }
+    if(!target&&cfg.triggerbot&&document.pointerLockElement)
+      target=closestTarget(data,Math.max(.1,Math.min(2,Number(cfg.triggerTolerance)||.45)),true);
+    // Auto shot only operates with silent aim; triggerbot retains its crosshair accuracy window.
     if(!target){releaseTrigger();return;}
     if(triggerHeld||now-lastShotAt<Math.max(70,Number(cfg.triggerDelay)||120))return;
     const canvas=gameCanvas();
@@ -199,15 +207,66 @@
       const point=(side,heightAt)=>{const base=positionAt(actor,heightAt);return project(data,{x:base.x+sideX*side,y:base.y,z:base.z+sideZ*side},rect);};
       const headCenter=point(0,height*.955),neck=point(0,height*.86),shoulderL=point(-shoulderWidth,height*.78),shoulderR=point(shoulderWidth,height*.78),elbowL=point(-shoulderWidth*1.52,height*.62),elbowR=point(shoulderWidth*1.52,height*.62),handL=point(-shoulderWidth*1.66,height*.47),handR=point(shoulderWidth*1.66,height*.47),spine=point(0,height*.62),waist=point(0,height*.54),hipL=point(-hipWidth,height*.49),hipR=point(hipWidth,height*.49),kneeL=point(-hipWidth*1.08,height*.28),kneeR=point(hipWidth*1.08,height*.28),ankleL=point(-hipWidth*1.12,height*.08),ankleR=point(hipWidth*1.12,height*.08),footL=point(-hipWidth*1.72,height*.035),footR=point(hipWidth*1.72,height*.035);
       const bones=[[headCenter,neck],[neck,shoulderL],[shoulderL,elbowL],[elbowL,handL],[neck,shoulderR],[shoulderR,elbowR],[elbowR,handR],[neck,spine],[spine,waist],[waist,hipL],[hipL,kneeL],[kneeL,ankleL],[ankleL,footL],[waist,hipR],[hipR,kneeR],[kneeR,ankleR],[ankleR,footR],[shoulderL,shoulderR],[hipL,hipR]];
-      const color=colorFor(cfg,'skeleton'),radius=Math.max(2.2,Math.min(8,h*.045));
+      const color=colorFor(cfg,'skeleton');
       context.lineCap='round';context.lineJoin='round';context.strokeStyle='#080d12dd';context.lineWidth=3.6;context.beginPath();
       for(const [from,to] of bones)if(from&&to){context.moveTo(from.x,from.y);context.lineTo(to.x,to.y);}context.stroke();
       context.strokeStyle=color;context.lineWidth=1.6;context.beginPath();
       for(const [from,to] of bones)if(from&&to){context.moveTo(from.x,from.y);context.lineTo(to.x,to.y);}context.stroke();
-      if(headCenter){context.beginPath();context.ellipse(headCenter.x,headCenter.y,Math.max(2.5,radius*.8),Math.max(3,radius*1.12),0,0,Math.PI*2);context.fillStyle='#080d12';context.fill();context.strokeStyle=color;context.lineWidth=1.35;context.stroke();}
-      for(const joint of [neck,shoulderL,shoulderR,elbowL,elbowR,waist,hipL,hipR,kneeL,kneeR,ankleL,ankleR])if(joint){context.beginPath();context.arc(joint.x,joint.y,radius,0,Math.PI*2);context.fillStyle='#080d12';context.fill();context.strokeStyle=color;context.lineWidth=1.2;context.stroke();}
     }
   }
+
+  function installGalaxyShader(material) {
+    const prior=material.onBeforeCompile;
+    material.onBeforeCompile=function(shader,renderer){
+      prior?.call(this,shader,renderer);
+      shader.uniforms.uAimGalaxyTime={value:0};
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uAimGalaxyTime;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 ag=gl_FragCoord.xy*0.012; float neb=0.5+0.5*sin(ag.x*2.1+sin(ag.y*1.7+uAimGalaxyTime)*2.0+uAimGalaxyTime*0.4); vec3 galaxy=mix(vec3(0.13,0.04,0.42),vec3(0.02,0.78,0.92),neb); float stars=pow(max(0.0,sin(ag.x*19.0+sin(ag.y*13.0))),18.0); diffuseColor.rgb=mix(diffuseColor.rgb,galaxy,0.78)+stars*0.55;');
+      material.userData??={};material.userData.aimGalaxyShader=shader;
+    };
+    const previousKey=material.customProgramCacheKey?.bind(material);
+    material.customProgramCacheKey=()=>`${previousKey?.()??''}|aim-galaxy-wire-v1`;
+    material.needsUpdate=true;
+  }
+
+  function modelNames(object) {
+    const names=[];let node=object;
+    while(node&&names.length<5){if(node.name)names.push(String(node.name));node=node.parent;}
+    return names.join(' ').toLowerCase();
+  }
+
+  function applyModelFeatures(stage) {
+    const cfg=settings(),scene=stage?.scene,camera=stage?.camera;
+    if(!scene?.traverse)return()=>{};
+    const cameraPosition=cfg.thirdPerson&&camera?.position?.clone?camera.position.clone():null;
+    if(cameraPosition&&typeof camera.translateZ==='function'){camera.translateZ(4.5);camera.updateMatrixWorld?.();}
+    let count=0;const wanted=new Set();
+    scene.traverse(object=>{
+      if(!object?.isMesh)return;
+      const data=object.userData??{},names=modelNames(object);
+      const isLocal=data.isLocalPlayer===true||data.localPlayer===true||data.playerId!=null&&String(data.playerId)===String(packet?.player?.id)||/^(local|self|player|character)(?:$|[ _-])/.test(object.name?.toLowerCase?.()??'');
+      const isViewModel=data.isViewModel===true||/(view.?model|first.?person|arms|hands|weapon|gun)/i.test(names);
+      if(cfg.spinbot&&isLocal&&!isViewModel){if(!spinBases.has(object))spinBases.set(object,Number(object.rotation?.y)||0);if(object.rotation)object.rotation.y=spinBases.get(object)+performance.now()/1000*5.5;}
+      if(cfg.wireframe&&(isLocal||isViewModel)&&object.material){
+        wanted.add(object);count++;
+        if(!originalMaterials.has(object)){
+          originalMaterials.set(object,{material:object.material,onBeforeRender:object.onBeforeRender});
+          const decorate=material=>{const clone=material.clone?.()??material;if(clone!==material){clone.wireframe=true;clone.emissive?.set?.('#3921a8');clone.emissiveIntensity=1.15;clone.toneMapped=false;installGalaxyShader(clone);}return clone;};
+          object.material=Array.isArray(object.material)?object.material.map(decorate):decorate(object.material);
+          object.onBeforeRender=function(renderer,scene,camera,geometry,material){const shader=material?.userData?.aimGalaxyShader;if(shader)shader.uniforms.uAimGalaxyTime.value=performance.now()/1000;};
+        }
+      } else if(!cfg.spinbot&&spinBases.has(object)){if(object.rotation)object.rotation.y=spinBases.get(object);spinBases.delete(object);}
+    });
+    for(const object of activeFxMeshes)if(!wanted.has(object)){
+      const original=originalMaterials.get(object);if(original){object.material=original.material;object.onBeforeRender=original.onBeforeRender;originalMaterials.delete(object);}
+      activeFxMeshes.delete(object);
+    }
+    for(const object of wanted)activeFxMeshes.add(object);
+    diagnostic.modelFxTargets=count;
+    return()=>{if(cameraPosition&&camera?.position){camera.position.copy(cameraPosition);camera.updateMatrixWorld?.();}};
+  }
+
+  window.__aimMatchCheatRender=applyModelFeatures;
 
   function draw(now) {
     if(disposed)return;

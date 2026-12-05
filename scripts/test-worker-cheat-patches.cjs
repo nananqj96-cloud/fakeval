@@ -24,4 +24,16 @@ assert.equal(patched.split(shot).length,2,'projectile direction anchor remains u
 patched=patched.replace(shot,'let BA=L8({origin:__aimBA&&V>0?__aimBP:x,direction:__aimSilentDirection??y,actors:');
 const file=path.join(os.tmpdir(),`openvaim-worker-cheat-${process.pid}.mjs`);
 try{fs.writeFileSync(file,patched);execFileSync(process.execPath,['--check',file],{stdio:'pipe'});}finally{try{fs.unlinkSync(file)}catch{}}
-console.log('Worker sight/silent-shot patch anchors and syntax passed.');
+const launcher=fs.readFileSync(path.join(__dirname,'../app/worker-test-main.cjs'),'utf8');
+assert.match(launcher,/local player model render hook/,'renderer cheat hook is wired into the hydrated game bundle');
+const visualPaths=[process.env.AIM_OKADUN_BUNDLE,...['../app/site/next/js/OkAdunfX.js','../app/site/_assets/r20261021-1/next/js/OkAdunfX.js'].map(relative=>path.join(__dirname,relative))].filter(Boolean);
+const visualBundle=visualPaths.find(candidate=>fs.existsSync(candidate));
+if(visualBundle){
+  const visual=fs.readFileSync(visualBundle,'utf8');
+  const frame='__aimRenderProbe.mark();r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRenderProbe.mark();ya();__aimRenderProbe.end()';
+  assert.equal(visual.split(frame).length,2,'render frame anchor remains unique');
+  const integrated=visual.replace(frame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimMatchCheatRender?.(r);r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRestoreCheat?.();__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
+  const visualFile=path.join(os.tmpdir(),`openvaim-model-fx-${process.pid}.mjs`);
+  try{fs.writeFileSync(visualFile,integrated);execFileSync(process.execPath,['--check',visualFile],{stdio:'pipe'});}finally{try{fs.unlinkSync(visualFile)}catch{}}
+}
+console.log('Worker sight/silent-shot and model-render patch anchors and syntax passed.');

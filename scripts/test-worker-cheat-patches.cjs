@@ -8,7 +8,10 @@ const worker=fs.readFileSync(path.join(__dirname,'../app/site/local/worker-game-
 assert.match(worker,/function publishCheatSnapshot\(force=false\)/,'cheat snapshot publisher is independent of the slower batch throttle');
 assert.match(worker,/lastCheatSnapshot<8/,'camera snapshots are sampled at up to 120 Hz');
 assert.match(worker,/publishCheatSnapshot\(force\);const now=performance\.now\(\);if\(!force&&now-lastBatch<16\)return/,'snapshot publication happens before general worker batch throttling');
-const source=fs.readFileSync(path.join(__dirname,'../app/site/next/js/CnrSARj_.js'),'utf8');
+const bundlePaths=['../app/site/next/js/CnrSARj_.js','../app/site/_assets/r20261021-1/next/js/CnrSARj_.js'].map(relative=>path.join(__dirname,relative));
+const bundlePath=bundlePaths.find(candidate=>fs.existsSync(candidate));
+assert(bundlePath,'hydrated CnrSARj_ game bundle exists at a supported path');
+const source=fs.readFileSync(bundlePath,'utf8');
 let patched="import{b3 as __aimSilentHeadPoint}from'./BiMsX6Xn.js';\nimport{chooseSilentAimDirection as __aimChooseSilentDirection}from'/local/aim-selection.mjs';\n"+source;
 const sight='aE=c=>({';
 assert.equal(patched.split(sight).length,2,'sight-test anchor remains unique');

@@ -82,8 +82,24 @@ jobs:
         run: npm ci
         working-directory: app
 
-      - name: Run cheat regression tests
-        run: npm run test:match-cheats
+      - name: Test cheat panel and trigger/ESP runtime
+        run: |
+          node ../scripts/test-match-cheats.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node ../scripts/test-match-cheat-runtime.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        working-directory: app
+
+      - name: Test worker snapshot and aim selection
+        run: |
+          node ../scripts/test-cheat-snapshot.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node ../scripts/test-aim-selection.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        working-directory: app
+
+      - name: Test game-bundle hooks
+        run: node ../scripts/test-worker-cheat-patches.cjs
         working-directory: app
 
       - name: Validate bundled scenarios

@@ -34,7 +34,13 @@ jobs:
             'app/match-cheat-runtime.js',
             'app/site/local/worker-game-entry.mjs',
             'app/site/local/cheat-snapshot.mjs',
-            'app/site/local/threaded-game-bridge.mjs'
+            'app/site/local/aim-selection.mjs',
+            'app/site/local/threaded-game-bridge.mjs',
+            'scripts/test-match-cheats.cjs',
+            'scripts/test-match-cheat-runtime.cjs',
+            'scripts/test-cheat-snapshot.cjs',
+            'scripts/test-aim-selection.cjs',
+            'scripts/test-worker-cheat-patches.cjs'
           )
           foreach ($relative in $files) {
             $source = Join-Path $env:GITHUB_WORKSPACE $relative
@@ -74,6 +80,14 @@ jobs:
 
       - name: Install desktop build dependencies
         run: npm ci
+        working-directory: app
+
+      - name: Run cheat regression tests
+        run: npm run test:match-cheats
+        working-directory: app
+
+      - name: Validate bundled scenarios
+        run: npm run check
         working-directory: app
 
       - name: Build Windows installer

@@ -80,10 +80,17 @@ fs.readFileSync=function(file,...args){
  }
  if(typeof file==='string'&&/site[\\/](?:_assets[\\/]r20261021-1[\\/])?next[\\/]js[\\/]CnrSARj_\.js$/.test(file)){
   let s=Buffer.isBuffer(value)?value.toString():value;
-  // Expose the simulation's own wall/smoke-aware sight test to the local cheat snapshot producer.
+  // Use the simulation's exact head-point and wall/smoke-aware sight test for both assist and silent shots.
+  s="import{b3 as __aimSilentHeadPoint}from'./BiMsX6Xn.js';\nimport{chooseSilentAimDirection as __aimChooseSilentDirection}from'/local/aim-selection.mjs';\n"+s;
   const sight='aE=c=>({';
   assert.equal(s.split(sight).length,2,'worker sight-test hook');
   s=s.replace(sight,'aE=c=>(globalThis.__aimCanSeeTarget=tE,{');
+  const loop='if(G!==null){const V=[];for(const{pose:z,actor:y}of G)y.alive&&y.id===z.id&&V.push(z);eA=V}for(let V=0;V<FA;V++){';
+  assert.equal(s.split(loop).length,2,'silent aim shot-loop hook');
+  s=s.replace(loop,'if(G!==null){const V=[];for(const{pose:z,actor:y}of G)y.alive&&y.id===z.id&&V.push(z);eA=V}let __aimSilentDirection=null;try{const __aimSilentCfg=JSON.parse(localStorage.getItem("aim-match-cheats-v3")||"{}");if(__aimSilentCfg.silentAim===true&&n.bsActive!==1&&!__aimBA)__aimSilentDirection=__aimChooseSilentDirection(x,j,eA,n,actor=>__aimSilentHeadPoint(actor,bA.get(actor.templateId),actor.scale),tE)}catch{}for(let V=0;V<FA;V++){');
+  const shot='let BA=L8({origin:__aimBA&&V>0?__aimBP:x,direction:y,actors:';
+  assert.equal(s.split(shot).length,2,'silent aim projectile redirect hook');
+  s=s.replace(shot,'let BA=L8({origin:__aimBA&&V>0?__aimBP:x,direction:__aimSilentDirection??y,actors:');
   value=Buffer.isBuffer(value)?Buffer.from(s):s;
  }
  if(typeof file==='string'&&/site[\\/](?:_assets[\\/]r20261021-1[\\/])?next[\\/]js[\\/]OkAdunfX\.js$/.test(file)){

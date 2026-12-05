@@ -39,38 +39,37 @@ function makeAudio(){
  };
  /* bot-tracking-blip-v2 */return globalThis.__aimGameAudioRef=new Proxy(audio,{get(target,method){if(method in target)return target[method];if(method==='then')return undefined;if(method==='weaponSounds')return null;return(...args)=>{if(/^warm/.test(method))return hostRequest(method,args,'audio');audioNotify('audio',method,args);return true;};}});
 }
-function flush(force=false){
- if(!settings)return;const now=performance.now();if(!force&&now-lastBatch<16)return;lastBatch=now;
- // Feed the page a fresh view of the local training scene at display cadence. Do not key this
- // to a particular phase string: upstream scenario phases can vary between modes.
- if(now-lastCheatSnapshot>=16){
-  lastCheatSnapshot=now;
-  try{
-   const scene=globalThis.__aimWorkerScene;
-   const sample=scene?.snapshot();
-   if(sample?.player?.position&&Array.isArray(sample.actors)){
-    const vector=v=>v?{x:Number(v.x)||0,y:Number(v.y)||0,z:Number(v.z)||0}:null;
-    const camera=scene?.stage?.camera;
-    try{camera?.updateMatrixWorld?.(true)}catch{}
-    let cameraData=null;
-    if(camera){
-     const world=camera.matrixWorld?.elements,view=camera.matrixWorldInverse?.elements,projection=camera.projectionMatrix?.elements;
-     let direction=null;
-     if(world?.length===16){const x=-world[8],y=-world[9],z=-world[10],n=Math.hypot(x,y,z)||1;direction={x:x/n,y:y/n,z:z/n}}
-     cameraData={position:vector(world?.length===16?{x:world[12],y:world[13],z:world[14]}:camera.position),direction,view:view?.length===16?Array.from(view):null,projection:projection?.length===16?Array.from(projection):null};
-    }
-    const actors=mapCheatActors(sample.actors,globalThis.__aimCanSeeTarget);
-    const player=sample.player;
-    send({type:'cheat-snapshot',data:{tick:sample.tick,phase:settings.phase?.current??'unknown',fov:Number(camera?.fov??sample.fov??sample.camera?.fov)||103,sensitivity:Number(globalThis.__aimLookSens??settings.sensitivity?.current)||0,camera:cameraData,player:{id:player.id,position:vector(player.position),yaw:Number(player.yaw??player.rotation?.y)||0,pitch:Number(player.pitch??player.rotation?.x)||0,eyeHeight:Number(player.eyeHeight)||1.65},actors}});
-   }else if(now-(globalThis.__aimLastCheatDiagnostic??0)>1000){
-    globalThis.__aimLastCheatDiagnostic=now;
-    send({type:'cheat-status',error:scene?'Training scene snapshot has no player/actor data':'Training worker scene hook is missing'});
+function publishCheatSnapshot(force=false){
+ if(!settings)return;const now=performance.now();if(!force&&now-lastCheatSnapshot<8)return;lastCheatSnapshot=now;
+ try{
+  const scene=globalThis.__aimWorkerScene,sample=scene?.snapshot();
+  if(sample?.player?.position&&Array.isArray(sample.actors)){
+   const vector=v=>v?{x:Number(v.x)||0,y:Number(v.y)||0,z:Number(v.z)||0}:null;
+   const camera=scene?.stage?.camera;
+   try{camera?.updateMatrixWorld?.(true)}catch{}
+   let cameraData=null;
+   if(camera){
+    const world=camera.matrixWorld?.elements,view=camera.matrixWorldInverse?.elements,projection=camera.projectionMatrix?.elements;
+    let direction=null;
+    if(world?.length===16){const x=-world[8],y=-world[9],z=-world[10],n=Math.hypot(x,y,z)||1;direction={x:x/n,y:y/n,z:z/n}}
+    cameraData={position:vector(world?.length===16?{x:world[12],y:world[13],z:world[14]}:camera.position),direction,view:view?.length===16?Array.from(view):null,projection:projection?.length===16?Array.from(projection):null};
    }
-  }catch(error){
-   if(now-(globalThis.__aimLastCheatDiagnostic??0)>1000){globalThis.__aimLastCheatDiagnostic=now;send({type:'cheat-status',error:String(error?.message??error)})}
-   console.warn('[worker] cheat snapshot',error?.message)
+   const player=sample.player,yaw=Number(player.yaw??player.rotation?.y)||0,pitch=Number(player.pitch??player.rotation?.x)||0;
+   const forward=cameraData?.direction??{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};
+   const eye=cameraData?.position??{x:player.position.x,y:player.position.y+(Number(player.eyeHeight)||1.65),z:player.position.z};
+   const actors=mapCheatActors(sample.actors,globalThis.__aimCanSeeTarget,{eye,forward});
+   send({type:'cheat-snapshot',data:{tick:sample.tick,phase:settings.phase?.current??'unknown',fov:Number(camera?.fov??sample.fov??sample.camera?.fov)||103,sensitivity:Number(globalThis.__aimLookSens??settings.sensitivity?.current)||0,camera:cameraData,player:{id:player.id,team:player.team??player.teamId,position:vector(player.position),yaw,pitch,eyeHeight:Number(player.eyeHeight)||1.65},actors}});
+  }else if(now-(globalThis.__aimLastCheatDiagnostic??0)>1000){
+   globalThis.__aimLastCheatDiagnostic=now;
+   send({type:'cheat-status',error:scene?'Training scene snapshot has no player/actor data':'Training worker scene hook is missing'});
   }
+ }catch(error){
+  if(now-(globalThis.__aimLastCheatDiagnostic??0)>1000){globalThis.__aimLastCheatDiagnostic=now;send({type:'cheat-status',error:String(error?.message??error)})}
+  console.warn('[worker] cheat snapshot',error?.message)
  }
+}
+function flush(force=false){
+ if(!settings)return;publishCheatSnapshot(force);const now=performance.now();if(!force&&now-lastBatch<16)return;lastBatch=now;
  const refs={};for(const key of outputs)if(settings[key])refs[key]=settings[key].current;
  let health=null;if(now-lastHealth>=1000){const scene=globalThis.__aimWorkerScene,s=scene?.snapshot();health={scope:globalThis.constructor.name,potato:globalThis.__aimPotatoInfo??null,render:(()=>{const r=scene?.stage.renderer;if(!r)return null;const gl=r.getContext();return {shadowMap:r.shadowMap.enabled,pixelRatio:r.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],aa:scene.stage.antiAliasingStats?.()??null,calls:r.info.render.calls,programs:r.info.programs?.length??null}})()/*potato-matrix-v1: read-only, once per second*/,offscreen:scene?.stage.canvas instanceof OffscreenCanvas,fps:Math.round(1000*healthFrames/Math.max(1,now-lastHealth)),tick:s?.tick,bots:s?.actors.filter(a=>a.alive&&a.visible).length,position:s?.player.position,grounded:s?.player.grounded,jett:s?.jett,phase:settings.phase.current,command:activeCommand?.method??null,progress:activeCommand?.progress??null,waiting:[...requests.values()].map(r=>({method:r.method,domain:r.domain})),mapSections:scene?.stage.mapSectionVisibility?.snapshot(),corrodeRanges:scene?.stage.corrodeRangeVisibility?.snapshot(),cullMode:scene?.stage.mapSectionVisibility?.enabled?'chunks':(scene?.stage.corrodeRangeVisibility?.possible&&scene?.stage.corrodeRangeVisibility?.on)?'ranges':'off',rangesPossible:!!scene?.stage.corrodeRangeVisibility?.possible,attrs:scene?.stage.renderer.getContext().getContextAttributes()};/* bot-skeleton-counter-v1: bot bone updates in the last second (only while bots are drawn) */{const S=globalThis.__aimSkelStats;if(S&&S.calls>0){detailedCapture.event('bot-skeletons',{frames:healthFrames,calls:S.calls,skipped:S.skipped,updated:S.updated,byPose:S.byPose,byMove:S.byMove,/* bot-turn-cheap-v1 */byTurn:S.byTurn||0,ms:Math.round(S.ms*1000)/1000,maxMs:Math.round(S.maxMs*1000)/1000});S.calls=S.skipped=S.updated=S.byPose=S.byMove=S.byTurn=S.ms=S.maxMs=0;}}lastHealth=now;healthFrames=0;}
  send({type:'batch',refs:wire(refs),hud,frames:frameTimes,health});hud=null;frameTimes=[];

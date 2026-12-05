@@ -7,10 +7,10 @@ const listeners=new Map();
 const frames=new Map();
 let nextFrame=0;
 let now=1000;
-const drawCalls={boxes:0,circles:0,moves:0,downs:0,ups:0,segments:0};
+const drawCalls={boxes:0,circles:0,moves:0,downs:0,ups:0,segments:0,moveDeltas:[]};
 const context2d={
-  setTransform(){},clearRect(){},beginPath(){},arc(){drawCalls.circles++},strokeRect(){drawCalls.boxes++},
-  fillRect(){},moveTo(){},lineTo(){drawCalls.segments++},stroke(){},
+  setTransform(){},clearRect(){},beginPath(){},arc(){drawCalls.circles++},ellipse(){drawCalls.circles++},strokeRect(){drawCalls.boxes++},
+  fillRect(){},fill(){},moveTo(){},lineTo(){drawCalls.segments++},stroke(){},
 };
 const canvas={
   className:'al-stage-canvas',isConnected:true,width:800,height:600,style:{},
@@ -23,12 +23,13 @@ const document={
   body:overlayParent,pointerLockElement:canvas,activeElement:null,
   querySelector(selector){return selector==='canvas.al-stage-canvas'?canvas:null;},
   createElement(tag){return{tagName:tag.toUpperCase(),style:{},isConnected:false,setAttribute(){},getContext(){return context2d},remove(){this.isConnected=false;}};},
-  dispatchEvent(event){if(event.type==='mousemove'||event.type==='pointerrawupdate')drawCalls.moves++;return true;},
+  dispatchEvent(event){if(event.type==='mousemove'||event.type==='pointerrawupdate'){drawCalls.moves++;drawCalls.moveDeltas.push([event.movementX,event.movementY]);}return true;},
   exitPointerLock(){this.pointerLockElement=null;},
 };
+const cheatSettings={head:true,skeleton:true,health:true,boxes:true,aimEnabled:true,silentAim:false,triggerbot:true,triggerTolerance:.45,triggerDelay:180,mode:'Snappy',smooth:6,fov:12,circle:true,aimKey:'None',colors:{},rainbow:{}};
 const window={
   devicePixelRatio:1,onpointerrawupdate:null,
-  __aimMatchCheats:{settings:()=>({head:true,skeleton:true,health:true,boxes:true,aimEnabled:true,triggerbot:true,triggerTolerance:1.25,triggerDelay:70,mode:'Smooth',smooth:6,fov:12,circle:true,aimKey:'None',colors:{},rainbow:{}})},
+  __aimMatchCheats:{settings:()=>cheatSettings},
   addEventListener(type,callback){const a=listeners.get(type)||[];a.push(callback);listeners.set(type,a);},
   dispatchEvent(event){for(const fn of listeners.get(event.type)||[])fn(event);return true;},
 };
@@ -54,8 +55,13 @@ assert(drawCalls.boxes>0,'ESP draws a box when optional actor height fields are 
 assert(drawCalls.segments>=12,'skeleton ESP draws connected limbs rather than a short center line');
 assert(drawCalls.circles>0,'FOV ring is visible');
 assert(drawCalls.moves>0,'automatic aim assist injects local look movement toward an explicitly visible bot');
+const flick=drawCalls.moveDeltas.at(-1)[0],fullSnap=Math.atan2(1.2,10)/.00061;
+assert(Math.abs(flick)>0&&Math.abs(flick)<fullSnap*.5,'Snappy mode makes a fast eased flick rather than a full instant snap');
 assert.equal(window.__aimMatchCheatRuntime.status().snapshots,1,'runtime reports the received scene snapshot');
 
+// Silent mode suppresses view/cursor movement while the local game hook redirects the shot.
+cheatSettings.silentAim=true;
+const movesBeforeSilent=drawCalls.moves;
 // A centered target fires through the local training canvas only when the triggerbot is enabled.
 now+=100;
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{
@@ -64,26 +70,38 @@ window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{
   actors:[{id:'bot-2',alive:true,visible:true,position:{x:0,y:0,z:-10},health:100,maxHealth:100,height:1.8}],
 }}));
 stepFrame();
+assert.equal(drawCalls.moves,movesBeforeSilent,'silent aim does not move the view or inject cursor input');
 assert.equal(drawCalls.downs,1,'triggerbot sends a primary-button down event at a centered target');
 assert.equal(timers.length,1,'triggerbot schedules a failsafe button-up');
-// The condition ending must release immediately even before that failsafe runs.
-now+=40;
-window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:3,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[]}}));
-stepFrame();
-assert.equal(drawCalls.ups,1,'triggerbot releases immediately when no visible target remains');
 timers[0].callback();
+assert.equal(drawCalls.ups,1,'triggerbot releases after a single tap');
+// A still-alive target that remains under the crosshair must not be sprayed again.
+cheatSettings.silentAim=false;now+=20;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:3,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-2',alive:true,visible:true,position:{x:0,y:0,z:-10},height:1.8}]}}));
+stepFrame();
+assert.equal(drawCalls.downs,1,'triggerbot fires only once per living target');
+// A missing target releases immediately; the timer cannot issue a duplicate mouse-up.
+now+=40;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:4,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[]}}));
+stepFrame();
+assert.equal(drawCalls.ups,1,'triggerbot does not duplicate release after a target disappears');
 assert.equal(drawCalls.ups,1,'failsafe cannot emit a duplicate release');
-// A bot behind the camera is not a firing condition, and the option can be safely turned off.
+// An invisible bot and an enemy outside the configured FOV are both ineligible.
 now+=100;
 const movesBeforeHidden=drawCalls.moves;
-window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:4,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'hidden',alive:true,visible:false,position:{x:1.2,y:0,z:-10}}]}}));
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:5,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'hidden',alive:true,visible:false,position:{x:1.2,y:0,z:-10}}]}}));
 stepFrame();
 assert.equal(drawCalls.downs,1,'triggerbot ignores bots not explicitly visible');
 assert.equal(drawCalls.moves,movesBeforeHidden,'aim assist ignores bots not explicitly visible');
-now+=100;
-window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:5,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-3',alive:true,visible:true,position:{x:0,y:0,z:-10}}]}}));
+now+=20;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:6,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'outside-fov',alive:true,visible:true,position:{x:20,y:0,z:-10}}]}}));
 stepFrame();
-assert.equal(drawCalls.downs,2,'triggerbot can start a later valid press');
+assert.equal(drawCalls.moves,movesBeforeHidden,'aim assist does not pull onto a target outside its FOV');
+assert.equal(drawCalls.downs,1,'triggerbot does not fire outside its head accuracy window');
+now+=100;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:7,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'bot-3',alive:true,visible:true,position:{x:0,y:0,z:-10}}]}}));
+stepFrame();
+assert.equal(drawCalls.downs,2,'triggerbot can take one tap at the next valid target');
 window.dispatchEvent(new Event('blur'));
 assert.equal(drawCalls.ups,2,'window focus loss releases a held trigger immediately');
 console.log('Training cheat runtime tests passed (ESP, aim assist, triggerbot).');

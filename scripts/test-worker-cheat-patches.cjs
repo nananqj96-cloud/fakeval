@@ -34,8 +34,11 @@ if(visualBundle){
   assert.equal(visual.split(frame).length,2,'render frame anchor remains unique');
   let integrated=visual.replace(frame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimWorkerApplyCheatVisuals?.(r,ce.player);try{r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present()}finally{__aimRestoreCheat?.()}__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
   const dispose='Yu=()=>{if(globalThis.__aimDrillPreparation';
+  const disposeReplacement='Yu=()=>{globalThis.__aimWorkerResetCheatVisuals?.();if(globalThis.__aimDrillPreparation';
   assert.equal(integrated.split(dispose).length,2,'renderer dispose anchor remains unique in current upstream');
-  integrated=integrated.replace(dispose,'Yu=()=>{globalThis.__aimWorkerResetCheatVisuals?.();if(globalThis.__aimDrillPreparation');
+  assert.match(launcher,/s\.replace\(disposeHook,'Yu=\(\)=>\{globalThis\.__aimWorkerResetCheatVisuals/,'dispose patch must modify the existing arrow function, not redeclare it');
+  assert.doesNotMatch(launcher,/s\.replace\(disposeHook,'const Yu=/,'a const declaration inside the minified sequence would break module parsing');
+  integrated=integrated.replace(dispose,disposeReplacement);
   const workerEntry=fs.readFileSync(path.join(__dirname,'../app/site/local/worker-game-entry.mjs'),'utf8');
   assert.match(workerEntry,/globalThis\.__aimWorkerApplyCheatVisuals=\(stage,player\)=>applyMatchCheatVisuals/,'visual settings hook is installed inside the game worker realm');
   const visualFile=path.join(os.tmpdir(),`openvaim-model-fx-${process.pid}.mjs`);

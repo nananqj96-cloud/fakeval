@@ -104,7 +104,8 @@
       const baseHeight=Number.isFinite(rawHeight)&&rawHeight>=.5&&rawHeight<=3.5?rawHeight:1.8,bodyHeight=baseHeight*scale;
       const suppliedHead=Number(actor.headHeight);
       const headHeight=Number.isFinite(suppliedHead)&&suppliedHead>=.5&&suppliedHead<=baseHeight?suppliedHead*scale:bodyHeight*.92;
-      const head=positionAt(actor,headHeight);
+      const exactHead=actor.headPosition;
+      const head=exactHead&&[exactHead.x,exactHead.y,exactHead.z].every(Number.isFinite)?exactHead:positionAt(actor,headHeight);
       if(![head.x,head.y,head.z].every(Number.isFinite))continue;
       const dx=head.x-eye.x,dy=head.y-eye.y,dz=head.z-eye.z;
       const distance=Math.hypot(dx,dy,dz)||1;

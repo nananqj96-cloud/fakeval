@@ -85,6 +85,9 @@ fs.readFileSync=function(file,...args){
   const sight='aE=c=>({';
   assert.equal(s.split(sight).length,2,'worker sight-test hook');
   s=s.replace(sight,'aE=c=>(globalThis.__aimCanSeeTarget=tE,{');
+  const actorTemplates='const bA=new Map(A.actors.map(c=>[c.id,c])),eD=';
+  assert.equal(s.split(actorTemplates).length,2,'simulation actor templates are available for exact head-point targeting');
+  s=s.replace(actorTemplates,'const bA=new Map(A.actors.map(c=>[c.id,c]));globalThis.__aimWorkerHeadPoint=actor=>__aimSilentHeadPoint(actor,bA.get(actor.templateId),actor.scale);const eD=');
   const loop='for(let V=0;V<FA;V++){const z=fA?fA[V]:null,y=';
   assert.equal(s.split(loop).length,2,'silent aim shot-loop hook');
   s=s.replace(loop,'let __aimSilentDirection=null;try{const __aimSilentCfg=JSON.parse(localStorage.getItem("aim-match-cheats-v3")||"{}");if(__aimSilentCfg.silentAim===true&&n.bsActive!==1&&!__aimBA)__aimSilentDirection=__aimChooseSilentDirection(x,j,eA,n,actor=>__aimSilentHeadPoint(actor,bA.get(actor.templateId),actor.scale),tE)}catch{}for(let V=0;V<FA;V++){const z=fA?fA[V]:null,y=');

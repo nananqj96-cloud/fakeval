@@ -48,13 +48,14 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../app/match-cheat-runti
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{
   tick:1,phase:'running',fov:103,sensitivity:.00061,
   player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},
-  actors:[{id:'bot-1',alive:true,visible:true,position:{x:1.2,y:0,z:-10},health:100,maxHealth:100}],
+  actors:[{id:'bot-1',alive:true,visible:true,position:{x:1.2,y:0,z:-10},headPosition:{x:1.2,y:2.3,z:-10},health:100,maxHealth:100}],
 }}));
 stepFrame();
 assert(drawCalls.boxes>0,'ESP draws a box when optional actor height fields are absent');
 assert(drawCalls.segments>=12,'skeleton ESP draws connected limbs rather than a short center line');
 assert(drawCalls.circles>0,'FOV ring is visible');
 assert(drawCalls.moves>0,'automatic aim assist injects local look movement toward an explicitly visible bot');
+assert(drawCalls.moveDeltas.at(-1)[1]<-10,'non-silent aim uses the supplied exact simulation head point instead of the lower fallback point');
 const flick=drawCalls.moveDeltas.at(-1)[0],fullSnap=Math.atan2(1.2,10)/.00061;
 assert(Math.abs(flick)>0&&Math.abs(flick)<fullSnap*.5,'Snappy mode makes a fast eased flick rather than a full instant snap');
 assert.equal(window.__aimMatchCheatRuntime.status().snapshots,1,'runtime reports the received scene snapshot');

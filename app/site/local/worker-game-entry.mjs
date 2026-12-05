@@ -58,7 +58,7 @@ function publishCheatSnapshot(force=false){
    const player=sample.player,yaw=Number(player.yaw??player.rotation?.y)||0,pitch=Number(player.pitch??player.rotation?.x)||0;
    const forward=cameraData?.direction??{x:-Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};
    const eye=cameraData?.position??{x:player.position.x,y:player.position.y+(Number(player.eyeHeight)||1.65),z:player.position.z};
-   const actors=mapCheatActors(sample.actors,globalThis.__aimCanSeeTarget,{eye,forward});
+   const actors=mapCheatActors(sample.actors,globalThis.__aimCanSeeTarget,{eye,forward},globalThis.__aimWorkerHeadPoint);
    send({type:'cheat-snapshot',data:{tick:sample.tick,phase:settings.phase?.current??'unknown',fov:Number(camera?.fov??sample.fov??sample.camera?.fov)||103,sensitivity:Number(globalThis.__aimLookSens??settings.sensitivity?.current)||0,camera:cameraData,player:{id:player.id,team:player.team??player.teamId,position:vector(player.position),yaw,pitch,eyeHeight:Number(player.eyeHeight)||1.65},actors}});
   }else if(now-(globalThis.__aimLastCheatDiagnostic??0)>1000){
    globalThis.__aimLastCheatDiagnostic=now;

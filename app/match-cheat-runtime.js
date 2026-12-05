@@ -8,7 +8,6 @@
   let lastAimTick = null;
   let lastAimAt = 0;
   let lastShotAt = 0;
-  const firedTriggerTargets=new Set();
   let triggerHeld = false;
   let triggerCanvas = null;
   let triggerReleaseTimer = 0;
@@ -164,19 +163,15 @@
   }
 
   function fireTriggerbot(data,cfg,now) {
-    const keyFor=actor=>`${actor?.id??actor?.actorId??'unknown'}:${actor?.bornTick??''}`;
-    const liveIds=new Set((data?.actors??[]).filter(actor=>actor&&actor.alive!==false).map(keyFor));
-    for(const id of firedTriggerTargets)if(!liveIds.has(id))firedTriggerTargets.delete(id);
     const target=cfg.triggerbot&&document.pointerLockElement
       ?closestTarget(data,Math.max(.1,Math.min(2,Number(cfg.triggerTolerance)||.45)),true)
       :null;
-    // One tap per living actor: re-entering the accuracy window cannot turn into a spray.
-    const targetKey=target?keyFor(target.actor):null;
-    if(!target||firedTriggerTargets.has(targetKey)){releaseTrigger();return;}
-    if(triggerHeld||now-lastShotAt<Math.max(150,Number(cfg.triggerDelay)||180))return;
+    // One short click per configured interval while a visible head stays under the crosshair.
+    if(!target){releaseTrigger();return;}
+    if(triggerHeld||now-lastShotAt<Math.max(70,Number(cfg.triggerDelay)||120))return;
     const canvas=gameCanvas();
     if(!canvas)return;
-    lastShotAt=now;triggerHeld=true;triggerCanvas=canvas;firedTriggerTargets.add(targetKey);
+    lastShotAt=now;triggerHeld=true;triggerCanvas=canvas;
     canvas.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:0,buttons:1}));
     // Independent failsafe: a dropped snapshot/frame still releases the synthetic press.
     triggerReleaseTimer=setTimeout(()=>{triggerReleaseTimer=0;releaseTrigger();},35);

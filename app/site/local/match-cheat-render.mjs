@@ -33,12 +33,22 @@ function materialWithGalaxy(source) {
   return material;
 }
 
-function objectLabels(object) {
-  const names = [];
-  for (let node = object, depth = 0; node && depth < 6; node = node.parent, depth++) {
-    if (node.name) names.push(String(node.name).toLowerCase());
+function ancestors(object) {
+  const nodes=[];
+  for(let node=object,depth=0;node&&depth<8;node=node.parent,depth++)nodes.push(node);
+  return nodes;
+}
+function findLocalRoot(object,player) {
+  for(const node of ancestors(object)){
+    const data=node.userData??{},name=String(node.name??'').toLowerCase();
+    if(data.isLocalPlayer===true||data.localPlayer===true||data.isSelf===true||data.isPlayer===true||
+      data.playerId!=null&&String(data.playerId)===String(player?.id)||data.actorId!=null&&String(data.actorId)===String(player?.id)||
+      /^(local|self|player|character)(?:$|[ _-])/.test(name))return node;
   }
-  return names.join(' ');
+  return null;
+}
+function findViewModelRoot(object) {
+  return ancestors(object).find(node=>node.userData?.isViewModel===true||/(view.?model|first.?person|arms|hands|weapon|gun)/i.test(String(node.name??'')))??null;
 }
 
 function restoreMesh(object) {
@@ -63,25 +73,17 @@ export function applyMatchCheatVisuals(stage, player, readSettings = () => ({}),
   if (scene?.traverse) {
     const selected = new Set();
     scene.traverse((object) => {
-      if (!object?.isMesh) return;
-      const data = object.userData ?? {};
-      const labels = objectLabels(object);
-      const local = data.isLocalPlayer === true || data.localPlayer === true || data.isSelf === true || data.isPlayer === true ||
-        data.playerId != null && String(data.playerId) === String(player?.id) ||
-        data.actorId != null && String(data.actorId) === String(player?.id) ||
-        /^(local|self|player|character)(?:$|[ _-])/.test(String(object.name ?? '').toLowerCase());
-      const viewModel = data.isViewModel === true || /(view.?model|first.?person|arms|hands|weapon|gun)/i.test(labels);
-      const characterModel = local || viewModel;
-
-      if (flag(cfg.spinbot) && (local || viewModel) && object.rotation) {
-        if (!spinOriginals.has(object)) spinOriginals.set(object, Number(object.rotation.y) || 0);
-        object.rotation.y = spinOriginals.get(object) + clock() / 1000 * 5.5;
-        activeSpinObjects.add(object);
-      } else if (!flag(cfg.spinbot) && spinOriginals.has(object)) {
-        object.rotation.y = spinOriginals.get(object);
-        spinOriginals.delete(object);
-        activeSpinObjects.delete(object);
+      if(!object)return;
+      const localRoot=findLocalRoot(object,player),viewModelRoot=findViewModelRoot(object);
+      const spinRoot=localRoot??viewModelRoot;
+      if(flag(cfg.spinbot)&&spinRoot===object&&object.rotation){
+        if(!spinOriginals.has(object))spinOriginals.set(object,Number(object.rotation.y)||0);
+        object.rotation.y=spinOriginals.get(object)+clock()/1000*5.5;activeSpinObjects.add(object);
+      }else if(!flag(cfg.spinbot)&&spinOriginals.has(object)){
+        object.rotation.y=spinOriginals.get(object);spinOriginals.delete(object);activeSpinObjects.delete(object);
       }
+      if(!object.isMesh)return;
+      const characterModel=!!localRoot||!!viewModelRoot;
 
       if (flag(cfg.wireframe) && characterModel && object.material) {
         selected.add(object);

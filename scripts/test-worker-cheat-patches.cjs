@@ -32,7 +32,9 @@ if(visualBundle){
   const visual=fs.readFileSync(visualBundle,'utf8');
   const frame='__aimRenderProbe.mark();r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRenderProbe.mark();ya();__aimRenderProbe.end()';
   assert.equal(visual.split(frame).length,2,'render frame anchor remains unique');
-  const integrated=visual.replace(frame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimMatchCheatRender?.(r);r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRestoreCheat?.();__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
+  const integrated=visual.replace(frame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimWorkerApplyCheatVisuals?.(r,ce.player);try{r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present()}finally{__aimRestoreCheat?.()}__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
+  const workerEntry=fs.readFileSync(path.join(__dirname,'../app/site/local/worker-game-entry.mjs'),'utf8');
+  assert.match(workerEntry,/globalThis\.__aimWorkerApplyCheatVisuals=\(stage,player\)=>applyMatchCheatVisuals/,'visual settings hook is installed inside the game worker realm');
   const visualFile=path.join(os.tmpdir(),`openvaim-model-fx-${process.pid}.mjs`);
   try{fs.writeFileSync(visualFile,integrated);execFileSync(process.execPath,['--check',visualFile],{stdio:'pipe'});}finally{try{fs.unlinkSync(visualFile)}catch{}}
 }

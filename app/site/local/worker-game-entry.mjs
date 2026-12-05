@@ -11,6 +11,7 @@ import {detailedCapture} from './performance-capture.mjs';
 import {attachGpuFenceRecovery} from './gpu-fence-recovery.mjs';
 import {createNativeLink} from './native-link.mjs';
 import {mapCheatActors} from './cheat-snapshot.mjs';
+import {applyMatchCheatVisuals,resetMatchCheatVisuals} from './match-cheat-render.mjs';
 /* settings-to-worker-v1 (14 Nov 2026): apply the saved display settings (enemy outline colour/width/on-off, target pulse,
    hit bursts, ball colour) in the worker's copy of the game. On the page this is done by a Vue settings store the worker
    never creates, so outlines stayed yellow. Runs at start and whenever the page saves al-display-settings-v1
@@ -84,6 +85,9 @@ async function initialize(message){
  globalThis.__aimWorkerScheduler=createWorkerScheduler({raf:requestAnimationFrame.bind(globalThis),cancelRaf:cancelAnimationFrame.bind(globalThis),visible:()=>globalThis.document?.visibilityState!=='hidden'&&settings?.phase?.current==='running'});/* start-pacing-v1 */if(globalThis.__aimPacedWant===false)globalThis.__aimWorkerScheduler.setPaced(false);
  globalThis.__aimWorkerRunLoading=async prepare=>{try{await prepare(activeCommand?.report??(()=>{}),activeCommand?.signal);return true}catch(error){if(error?.name==='AbortError')return false;throw error}};
  dom=installWorkerDOM(message.canvas,message.size,send,(method,args)=>hostRequest(method,args),message.storage);
+ // The renderer patch runs inside this worker, so expose its settings-aware hook here rather than in the page window.
+ globalThis.__aimWorkerApplyCheatVisuals=(stage,player)=>applyMatchCheatVisuals(stage,player,()=>JSON.parse(localStorage.getItem('aim-match-cheats-v3')||'{}'));
+ globalThis.__aimWorkerResetCheatVisuals=resetMatchCheatVisuals;
  Object.assign(globalThis,message.globals);globalThis.aimDesktop=message.desktop;
  recordingClock.setRate(message.recordingRate??1);
  settings=Object.fromEntries(Object.entries(message.settings).map(([key,value])=>[key,{current:value}]));

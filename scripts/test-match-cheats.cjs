@@ -55,6 +55,7 @@ keydown();
 assert.equal(body.children.length, 1, 'INSERT opens the menu');
 assert.equal(document.pointerLockElement, null, 'opening the menu releases pointer lock for UI interaction');
 assert.equal(body.children[0].isConnected, true);
+assert.match(body.children[0].innerHTML,/GHOSTYY/,'control panel carries the requested Ghostyy branding');
 assert.match(body.children[0].innerHTML,/data-tab="visuals"[\s\S]*data-tab="aim"[\s\S]*data-tab="player"/,'cheat panel is organized into feature tabs');
 assert.match(body.children[0].innerHTML,/data-key="autoShot"/,'auto shot has an explicit setting');
 assert.match(body.children[0].innerHTML,/data-key="thirdPerson"[\s\S]*data-key="spinbot"[\s\S]*data-key="wireframe"/,'player/model controls are exposed');

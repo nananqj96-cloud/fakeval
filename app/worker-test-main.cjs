@@ -106,7 +106,10 @@ fs.readFileSync=function(file,...args){
   s=s.replace(scheduler,'s.scheduler??(globalThis.__aimWorkerThread?globalThis.__aimWorkerScheduler:(me?_h():void 0))');
   const renderFrame='__aimRenderProbe.mark();r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRenderProbe.mark();ya();__aimRenderProbe.end()';
   assert.equal(s.split(renderFrame).length,2,'local player model render hook');
-  s=s.replace(renderFrame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimMatchCheatRender?.(r);r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present();__aimRestoreCheat?.();__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
+  s=s.replace(renderFrame,'__aimRenderProbe.mark();const __aimRestoreCheat=globalThis.__aimWorkerApplyCheatVisuals?.(r,ce.player);try{r.render();__aimRenderProbe.mark();h.render(r.renderer);__aimRenderProbe.mark();r.present()}finally{__aimRestoreCheat?.()}__aimRenderProbe.mark();ya();__aimRenderProbe.end()');
+  const disposeHook='const Yu=()=>{if(globalThis.__aimDrillPreparation';
+  assert.equal(s.split(disposeHook).length,2,'visual overrides restore when the game renderer is disposed');
+  s=s.replace(disposeHook,'const Yu=()=>{globalThis.__aimWorkerResetCheatVisuals?.();if(globalThis.__aimDrillPreparation');
   s=s.replace('globalThis.__aimDrillPreparation={engine:Xu,','globalThis.__aimWorkerScene={snapshot:()=>hs(de),stage:r};globalThis.__aimDrillPreparation={engine:Xu,');
   // native-render-v5 (late camera): the Godot display turns the camera by the mouse events that arrived after the game's
   // newest frame. It needs the sensitivity the frame camera used ($u: sim lookSensitivity, includes zoom) and invert-Y.

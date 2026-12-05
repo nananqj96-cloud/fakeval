@@ -91,7 +91,12 @@ export function runScenarioLoading(prepare, workshop = null) {
       panel.hidden = false;
       panel.classList.add('is-failed');
       kicker.textContent = 'Loading failed';
-      stage.textContent = 'Preparation failed. Retry or go back.';
+      const message = String(error?.message ?? error ?? '').trim();
+      // Keep the cause visible in the workshop footer: the outer loading screen
+      // intentionally stays generic, but hiding this message made asset failures
+      // impossible to diagnose from a screenshot.
+      stage.textContent = message ? `Preparation failed: ${message}` : 'Preparation failed. Retry or go back.';
+      stage.title = String(error?.workerStack ?? error?.stack ?? '');
       workshop?.report('Preparation failed', 0);
       retry.hidden = false;
       retry.focus();
@@ -124,11 +129,34 @@ export function runScenarioLoading(prepare, workshop = null) {
   return promise;
 }
 
+export async function waitForDrillPreparation(signal, timeoutMs = 15000) {
+  const deadline = performance.now() + timeoutMs;
+  while (!globalThis.__aimDrillPreparation) {
+    if (signal.aborted) throw new DOMException('Preparation cancelled', 'AbortError');
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) throw new Error('Drill engine did not become ready before the preparation timeout');
+    await new Promise((resolve, reject) => {
+      const finish = () => { signal.removeEventListener('abort', abort); resolve(); };
+      const abort = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', abort);
+        reject(new DOMException('Preparation cancelled', 'AbortError'));
+      };
+      const timer = setTimeout(finish, Math.min(50, remaining));
+      signal.addEventListener('abort', abort, { once: true });
+      if (signal.aborted) abort();
+    });
+  }
+  if (signal.aborted) throw new DOMException('Preparation cancelled', 'AbortError');
+  return globalThis.__aimDrillPreparation;
+}
+
 export async function prepareWorkshop(workshop) {
-  return runScenarioLoading((report, signal) => {
-    // Suspense resolves before mounted hooks: look up the engine after painting.
-    const preparation = globalThis.__aimDrillPreparation;
-    if (!preparation) throw new Error('Drill engine unavailable');
+  return runScenarioLoading(async (report, signal) => {
+    // Suspense can resolve before the worker bridge's mounted hook installs its
+    // engine. Wait briefly instead of turning that normal startup race into a
+    // permanent preparation failure.
+    const preparation = await waitForDrillPreparation(signal);
     return preparation.prepare(report, signal);
   }, workshop);
 }

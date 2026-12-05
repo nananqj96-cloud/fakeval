@@ -37,12 +37,14 @@ jobs:
             'app/site/local/cheat-snapshot.mjs',
             'app/site/local/aim-selection.mjs',
             'app/site/local/threaded-game-bridge.mjs',
+            'app/site/aim-ui/scenario-loading.mjs',
             'scripts/test-match-cheats.cjs',
             'scripts/test-match-cheat-runtime.cjs',
             'scripts/test-match-cheat-render.cjs',
             'scripts/test-cheat-snapshot.cjs',
             'scripts/test-aim-selection.cjs',
-            'scripts/test-worker-cheat-patches.cjs'
+            'scripts/test-worker-cheat-patches.cjs',
+            'scripts/test-scenario-loading.cjs'
           )
           foreach ($relative in $files) {
             $source = Join-Path $env:GITHUB_WORKSPACE $relative
@@ -104,6 +106,10 @@ jobs:
 
       - name: Test game-bundle hooks
         run: node ../scripts/test-worker-cheat-patches.cjs
+        working-directory: app
+
+      - name: Test workshop preparation startup handling
+        run: node ../scripts/test-scenario-loading.cjs
         working-directory: app
 
       - name: Validate bundled scenarios

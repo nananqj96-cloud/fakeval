@@ -85,9 +85,9 @@ fs.readFileSync=function(file,...args){
   const sight='aE=c=>({';
   assert.equal(s.split(sight).length,2,'worker sight-test hook');
   s=s.replace(sight,'aE=c=>(globalThis.__aimCanSeeTarget=tE,{');
-  const loop='if(G!==null){const V=[];for(const{pose:z,actor:y}of G)y.alive&&y.id===z.id&&V.push(z);eA=V}for(let V=0;V<FA;V++){';
+  const loop='for(let V=0;V<FA;V++){const z=fA?fA[V]:null,y=';
   assert.equal(s.split(loop).length,2,'silent aim shot-loop hook');
-  s=s.replace(loop,'if(G!==null){const V=[];for(const{pose:z,actor:y}of G)y.alive&&y.id===z.id&&V.push(z);eA=V}let __aimSilentDirection=null;try{const __aimSilentCfg=JSON.parse(localStorage.getItem("aim-match-cheats-v3")||"{}");if(__aimSilentCfg.silentAim===true&&n.bsActive!==1&&!__aimBA)__aimSilentDirection=__aimChooseSilentDirection(x,j,eA,n,actor=>__aimSilentHeadPoint(actor,bA.get(actor.templateId),actor.scale),tE)}catch{}for(let V=0;V<FA;V++){');
+  s=s.replace(loop,'let __aimSilentDirection=null;try{const __aimSilentCfg=JSON.parse(localStorage.getItem("aim-match-cheats-v3")||"{}");if(__aimSilentCfg.silentAim===true&&n.bsActive!==1&&!__aimBA)__aimSilentDirection=__aimChooseSilentDirection(x,j,eA,n,actor=>__aimSilentHeadPoint(actor,bA.get(actor.templateId),actor.scale),tE)}catch{}for(let V=0;V<FA;V++){const z=fA?fA[V]:null,y=');
   const shot='let BA=L8({origin:__aimBA&&V>0?__aimBP:x,direction:y,actors:';
   assert.equal(s.split(shot).length,2,'silent aim projectile redirect hook');
   s=s.replace(shot,'let BA=L8({origin:__aimBA&&V>0?__aimBP:x,direction:__aimSilentDirection??y,actors:');

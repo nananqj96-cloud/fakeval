@@ -8,7 +8,7 @@
   if (['kuronami-vandal-white', 'kuronami-vandal-purple'].includes(savedVandal)) localStorage.setItem(SKIN, 'kuronami-vandal-standard');
   else if(savedVandal&&!['default-vandal','champions-vandal','rgx-vandal-yellow','rgx-vandal-blue','gaia-vandal-orange','gaia-vandal-white','gaia-vandal-blue','primordium-vandal','primordium-vandal-cobalt','kuronami-vandal-standard','kuronami-vandal-black-red'].includes(savedVandal))localStorage.setItem(SKIN,'default-vandal');
   const savedMelee = localStorage.getItem('es-melee-skin');
-  if (savedMelee === 'reaver-karambit') localStorage.setItem('es-melee-skin', 'damascus-karambit');
+  if (savedMelee === 'reaver-karambit') localStorage.setItem('es-melee-skin', 'reaver-karambit');
   else if (['silkleaf-fan', 'orange-butterfly'].includes(savedMelee)) localStorage.setItem('es-melee-skin', 'default');
   window.__aimMeleeSkin = localStorage.getItem('es-melee-skin') || 'default';
   if(localStorage.getItem('es-phantom-skin')&&!['default','blastx-phantom','recon-phantom','recon-phantom-red','helix-phantom-purple'].includes(localStorage.getItem('es-phantom-skin')))localStorage.setItem('es-phantom-skin','default');
@@ -164,12 +164,12 @@
     const row=document.createElement('div');row.className='hall-field hall-choice es-melee-row';
     for(const a of anchor.attributes)if(a.name.startsWith('data-v-'))row.setAttribute(a.name,a.value);
     row.innerHTML='<span class="hall-field-text"><b>Melee skin</b><small>Existing agent arms. Equip, attacks and inspect (Y). Applied when entering a scene.</small></span><div class="es-skin-select" role="radiogroup" aria-label="Melee skin"></div>';
-    for(const [id,label]of [['default','Default knife'],['blackmarket-butterfly','Black Market Butterfly'],['prime-axe','Prime Axe'],['soulstrife','Soulstrife Scythe'],['kuronami','Kuronami no Yaiba'],['champions-2024-blade','Champions 2024 Blade'],['half-life-crowbar','Half Life Crowbar'],/* xenohunter-knife */['xenohunter-knife','Xenohunter Knife'],['damascus-karambit','Champions 2021 Karambit'],['champions-2021-karambit-mvp','Champions 2021 Karambit (MVP)'],...[
+    for(const [id,label]of [['default','Default knife'],['blackmarket-butterfly','Black Market Butterfly'],['prime-axe','Prime Axe'],['soulstrife','Soulstrife Scythe'],['kuronami','Kuronami no Yaiba'],['champions-2024-blade','Champions 2024 Blade'],['half-life-crowbar','Half Life Crowbar'],/* xenohunter-knife */['xenohunter-knife','Xenohunter Knife'],['reaver-karambit','Reaver Karambit · community model'],['damascus-karambit','Champions 2021 Karambit'],['champions-2021-karambit-mvp','Champions 2021 Karambit (MVP)'],...[
       ['standard','Standard'], ['purple-red','CN'], ['pacific','Pacific'], ['americas','Americas'], ['green','EMEA']
     ].flatMap(([color, label]) => {
       const id = 'vct-2026-sigil-' + color;
       return [[id, 'VCT 2026 Sigil (' + label + ')'], [id + '-mvp', 'VCT 2026 Sigil (' + label + ' MVP)']];
-    })]){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.melee=id;b.setAttribute('role','radio');const active=window.__aimMeleeSkin===id;b.classList.toggle('is-active',active);b.setAttribute('aria-checked',String(active));b.onclick=()=>{localStorage.setItem('es-melee-skin',id);window.__aimMeleeSkin=id;for(const item of row.querySelectorAll('button')){const on=item===b;item.classList.toggle('is-active',on);item.setAttribute('aria-checked',String(on));}};row.lastChild.append(b);}anchor.after(row);
+    })]){const b=document.createElement('button');b.type='button';b.textContent=label;if(id==='reaver-karambit')b.title='Community model by Sherwin (CC BY 4.0); Champions 2021 Karambit animations reused.';b.dataset.melee=id;b.setAttribute('role','radio');const active=window.__aimMeleeSkin===id;b.classList.toggle('is-active',active);b.setAttribute('aria-checked',String(active));b.onclick=()=>{localStorage.setItem('es-melee-skin',id);window.__aimMeleeSkin=id;for(const item of row.querySelectorAll('button')){const on=item===b;item.classList.toggle('is-active',on);item.setAttribute('aria-checked',String(on));}};row.lastChild.append(b);}anchor.after(row);
   }
   function addPhantomChoice() {
     const anchor=document.querySelector('.es-vandal-row');if(!anchor||document.querySelector('.es-phantom-row'))return;

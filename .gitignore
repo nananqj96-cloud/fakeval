@@ -10,7 +10,12 @@ node_modules/
 __pycache__/
 *.pyc
 .venv/
+.venv-bpy/
 .modenv/
+
+# Local model downloads and temporary conversion outputs
+/google_drive/
+/tmp/
 
 # Logs and captures
 *.log

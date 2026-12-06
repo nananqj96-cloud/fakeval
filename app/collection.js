@@ -71,6 +71,7 @@
         ];
       }),
       { id: "half-life-crowbar", name: "Half Life Crowbar" },
+      { id: "reaver-karambit", name: "Reaver Karambit", attribution: "Community model by Sherwin · CC BY 4.0", sourceUrl: "https://sketchfab.com/3d-models/reaver-karambit-2e09b27732ff485e97e3f30094af516d" },
       { id: "damascus-karambit", name: "Champions 2021 Karambit", family: "champions-2021-karambit", variant: "Normal" },
       { id: "champions-2021-karambit-mvp", name: "Champions 2021 Karambit", family: "champions-2021-karambit", variant: "MVP" },
     ] },
@@ -159,6 +160,7 @@
       <div class="es-col-stage"><img class="es-col-hero" alt="" src="${IMG(w.id, cur.id)}" decoding="async"></div>
       <div class="es-col-info">
         <b>${cur.name}</b>
+        ${cur.attribution ? `<small>${cur.attribution} · <a href="${cur.sourceUrl}" target="_blank" rel="noreferrer">Source and license</a></small>` : ""}
         ${fam.length ? `<small>Variant · ${cur.variant}</small><div class="es-col-swatches" role="radiogroup" aria-label="Variant">${fam.map((s) => `<button type="button" role="radio" aria-checked="${s.id === cur.id}" class="${s.id === cur.id ? "is-on " : ""}${s.swatch ? "" : "es-col-variant-text"}" data-skin="${s.id}" title="${s.variant}"${s.swatch ? ` style="--sw:${s.swatch}"` : ""}>${s.swatch ? "" : s.variant}</button>`).join("")}</div>` : `<small>${isOn ? "Equipped" : "Not equipped"}</small>`}
         <button type="button" class="es-col-equip${isOn ? " is-equipped" : ""}" ${isOn ? "disabled" : ""}>${isOn ? "Equipped" : "Equip"}</button>
       </div>

@@ -1,0 +1,58 @@
+name: Windows installer (current checkout)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out current branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install desktop build dependencies
+        run: npm ci
+        working-directory: app
+
+      - name: Validate scenarios and runtime tests
+        shell: pwsh
+        run: |
+          npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run test:match-cheats
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        working-directory: app
+
+      - name: Build Windows portable EXE and installer
+        run: npm run build
+        working-directory: app
+
+      - name: Generate checksums
+        shell: pwsh
+        run: |
+          Get-FileHash app/dist/openVaim.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim.exe" } | Set-Content -Encoding ascii app/dist/openVaim-portable.sha256
+          Get-FileHash app/dist/openVaim-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim-Setup.exe" } | Set-Content -Encoding ascii app/dist/openVaim-installer.sha256
+
+      - name: Upload Windows installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: openVaim-Reaver-Karambit-Windows-Installer
+          path: |
+            app/dist/openVaim.exe
+            app/dist/openVaim-Setup.exe
+            app/dist/openVaim-portable.sha256
+            app/dist/openVaim-installer.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

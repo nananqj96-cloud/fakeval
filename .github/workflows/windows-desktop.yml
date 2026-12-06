@@ -15,8 +15,81 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
-      - name: Check out current branch
+      - name: Check out build overlay
         uses: actions/checkout@v4
+
+      - name: Preserve cheat integration files
+        shell: pwsh
+        run: |
+          $overlay = Join-Path $env:RUNNER_TEMP 'openvaim-overlay'
+          New-Item -ItemType Directory -Force -Path $overlay | Out-Null
+          $files = @(
+            'app/main.js',
+            'app/preload.js',
+            'app/worker-test-main.cjs',
+            'app/package.json',
+            'app/package-lock.json',
+            'app/collection.js',
+            'app/local-customization.js',
+            'app/site/next/js/DXHU7cEs.js',
+            'app/site/next/js/OkAdunfX.js',
+            'app/site/_assets/r20261021-1/next/js/DXHU7cEs.js',
+            'app/site/_assets/r20261021-1/next/js/OkAdunfX.js',
+            'app/site/aim-ui/collection/melee--reaver-karambit.webp',
+            'app/site/aim-viewmodel/reaver-karambit.json',
+            'app/site/aim-viewmodel/reaver-karambit.bin',
+            'app/site/aim-viewmodel/reaver-karambit-vfx.mjs',
+            'app/site/aim-viewmodel/reaver-karambit-blade.png',
+            'app/site/aim-viewmodel/reaver-karambit-grip.png',
+            'app/site/aim-viewmodel/reaver-karambit-holder-albedo.png',
+            'app/site/aim-viewmodel/reaver-karambit-holder-metallic.png',
+            'app/site/aim-viewmodel/reaver-karambit-holder-normal.jpeg',
+            'app/site/aim-viewmodel/reaver-karambit-holder-roughness.png',
+            'app/match-cheats.js',
+            'app/match-cheats.css',
+            'app/match-cheat-runtime.js',
+            'app/site/local/worker-game-entry.mjs',
+            'app/site/local/match-cheat-render.mjs',
+            'app/site/local/cheat-snapshot.mjs',
+            'app/site/local/aim-selection.mjs',
+            'app/site/local/threaded-game-bridge.mjs',
+            'app/site/aim-ui/scenario-loading.mjs',
+            'scripts/test-match-cheats.cjs',
+            'scripts/test-match-cheat-runtime.cjs',
+            'scripts/test-match-cheat-render.cjs',
+            'scripts/test-cheat-snapshot.cjs',
+            'scripts/test-aim-selection.cjs',
+            'scripts/test-worker-cheat-patches.cjs',
+            'scripts/test-scenario-loading.cjs'
+          )
+          foreach ($relative in $files) {
+            $source = Join-Path $env:GITHUB_WORKSPACE $relative
+            if (-not (Test-Path $source)) { throw "Required build overlay file missing: $relative" }
+            $destination = Join-Path $overlay $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+            Copy-Item $source $destination -Force
+          }
+
+      - name: Hydrate upstream openVaim v1.5.1 source
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'openvaim-v1.5.1.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'openvaim-upstream'
+          Invoke-WebRequest 'https://codeload.github.com/unkwsr/open-aim/zip/refs/tags/v1.5.1' -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $sourceRoot = Join-Path $extract 'open-aim-1.5.1'
+          if (-not (Test-Path (Join-Path $sourceRoot 'app/package.json'))) { throw 'Upstream v1.5.1 archive did not contain app/package.json' }
+          Get-ChildItem $env:GITHUB_WORKSPACE -Force |
+            Where-Object { $_.Name -notin @('.git', '.github') } |
+            Remove-Item -Recurse -Force
+          Copy-Item (Join-Path $sourceRoot '*') $env:GITHUB_WORKSPACE -Recurse -Force
+          $overlay = Join-Path $env:RUNNER_TEMP 'openvaim-overlay'
+          Get-ChildItem $overlay -Recurse -File | ForEach-Object {
+            $relative = $_.FullName.Substring($overlay.Length + 1)
+            $destination = Join-Path $env:GITHUB_WORKSPACE $relative
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+            Copy-Item $_.FullName $destination -Force
+          }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4

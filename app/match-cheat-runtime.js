@@ -37,7 +37,7 @@
     return { x: p.x + (o.x ?? 0), y: p.y + (o.y ?? 0) + height, z: p.z + (o.z ?? 0) };
   }
 
-  function projectWithMatrices(data, world, rect) {
+  function projectWithMatrices(data, world, rect, clip=true) {
     const view = data.camera?.view, projection = data.camera?.projection;
     if (!Array.isArray(view) || view.length !== 16 || !Array.isArray(projection) || projection.length !== 16) return null;
     const x=world.x,y=world.y,z=world.z;
@@ -50,7 +50,7 @@
     const cw=projection[3]*vx+projection[7]*vy+projection[11]*vz+projection[15]*vw;
     if (!Number.isFinite(cw) || cw <= .01) return null;
     const nx=cx/cw, ny=cy/cw;
-    if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < -1.25 || nx > 1.25 || ny < -1.25 || ny > 1.25) return null;
+    if (!Number.isFinite(nx) || !Number.isFinite(ny) || clip&&(nx < -1.25 || nx > 1.25 || ny < -1.25 || ny > 1.25)) return null;
     return { x:(nx+1)*rect.width/2, y:(1-ny)*rect.height/2, z:cw };
   }
 
@@ -69,8 +69,8 @@
     return { x:rect.width/2+right*focal/forward, y:rect.height/2-up*focal/forward, z:forward };
   }
 
-  function project(data, world, rect) {
-    return projectWithMatrices(data,world,rect) ?? projectWithAngles(data,world,rect);
+  function project(data, world, rect, clip=true) {
+    return projectWithMatrices(data,world,rect,clip) ?? projectWithAngles(data,world,rect);
   }
 
   function ensureOverlay() {
@@ -190,7 +190,8 @@
     const rawHeight=Number(actor.height),rawScale=Number(actor.scale),scale=Number.isFinite(rawScale)&&rawScale>=.25&&rawScale<=3?rawScale:1;
     const baseHeight=Number.isFinite(rawHeight)&&rawHeight>=.5&&rawHeight<=3.5?rawHeight:1.8,height=baseHeight*scale;
     const rawHead=Number(actor.headHeight),headHeight=Number.isFinite(rawHead)&&rawHead>=.5&&rawHead<=baseHeight?rawHead*scale:height*.92;
-    const headWorld=positionAt(actor,headHeight);
+    const exactHead=actor.headPosition;
+    const headWorld=exactHead&&[exactHead.x,exactHead.y,exactHead.z].every(Number.isFinite)?exactHead:positionAt(actor,headHeight);
     const feetWorld=positionAt(actor,.04);
     const head=project(data,headWorld,rect),feet=project(data,feetWorld,rect);
     if(!head||!feet)return;
@@ -214,6 +215,32 @@
       context.strokeStyle=color;context.lineWidth=1.6;context.beginPath();
       for(const [from,to] of bones)if(from&&to){context.moveTo(from.x,from.y);context.lineTo(to.x,to.y);}context.stroke();
     }
+    if(cfg.tracers){context.beginPath();context.moveTo(rect.width/2,rect.height-4);context.lineTo(head.x,head.y);context.strokeStyle=colorFor(cfg,'tracers');context.lineWidth=1;context.stroke();}
+    if(cfg.names||cfg.distance){
+      const parts=[];
+      if(cfg.names)parts.push(String(actor.name??actor.templateId??actor.id??'TARGET').replace(/[<>]/g,'').slice(0,28));
+      if(cfg.distance){const eye=data.camera?.position??{x:data.player.position.x,y:data.player.position.y+(data.player.eyeHeight??1.65),z:data.player.position.z};const center=positionAt(actor,height*.5);parts.push(`${Math.hypot(center.x-eye.x,center.y-eye.y,center.z-eye.z).toFixed(1)}m`);}
+      const label=parts.join(' · '),labelY=Math.max(12,y-4);
+      context.font='600 11px Inter,Arial,sans-serif';context.textAlign='center';context.textBaseline='bottom';context.lineWidth=3;context.strokeStyle='#080d12';context.strokeText?.(label,head.x,labelY);context.fillStyle=colorFor(cfg,'names');context.fillText?.(label,head.x,labelY);
+    }
+  }
+
+  function drawOffscreenArrow(data,actor,rect,cfg){
+    const rawHeight=Number(actor.height),rawScale=Number(actor.scale),scale=Number.isFinite(rawScale)&&rawScale>=.25&&rawScale<=3?rawScale:1;
+    const baseHeight=Number.isFinite(rawHeight)&&rawHeight>=.5&&rawHeight<=3.5?rawHeight:1.8,height=baseHeight*scale,rawHead=Number(actor.headHeight);
+    const headHeight=Number.isFinite(rawHead)&&rawHead>=.5&&rawHead<=baseHeight?rawHead*scale:height*.92;
+    const head=actor.headPosition&&[actor.headPosition.x,actor.headPosition.y,actor.headPosition.z].every(Number.isFinite)?actor.headPosition:positionAt(actor,headHeight);
+    const point=project(data,head,rect,false);if(!point)return;
+    if(point.x>=12&&point.x<=rect.width-12&&point.y>=12&&point.y<=rect.height-12)return;
+    const cx=rect.width/2,cy=rect.height/2,dx=point.x-cx,dy=point.y-cy,length=Math.hypot(dx,dy);if(length<1e-6)return;
+    const ux=dx/length,uy=dy/length,limitX=Math.max(12,rect.width/2-18),limitY=Math.max(12,rect.height/2-18),scaleToEdge=Math.min(limitX/Math.max(Math.abs(dx),1e-6),limitY/Math.max(Math.abs(dy),1e-6)),x=cx+dx*scaleToEdge,y=cy+dy*scaleToEdge,backX=x-ux*13,backY=y-uy*13,sideX=-uy*5,sideY=ux*5;
+    context.beginPath();context.moveTo(x,y);context.lineTo(backX+sideX,backY+sideY);context.lineTo(backX-sideX,backY-sideY);context.closePath?.();context.fillStyle=colorFor(cfg,'offscreen');context.fill();
+  }
+
+  function drawTargetPulse(data,rect,cfg){
+    const target=closestTarget(data,89,true),point=target&&project(data,target.head,rect);
+    if(!point||point.x<0||point.x>rect.width||point.y<0||point.y>rect.height)return;
+    const radius=9+4*(.5+.5*Math.sin(performance.now()/130));context.beginPath();context.arc(point.x,point.y,radius,0,Math.PI*2);context.strokeStyle=colorFor(cfg,'pulse');context.lineWidth=2;context.stroke();
   }
 
   function installGalaxyShader(material) {
@@ -296,7 +323,9 @@
       context.strokeStyle=colorFor(cfg,'fov');context.lineWidth=1.5;context.stroke();
     }
     const targets=aliveTargets(packet);diagnostic.targets=targets.length;
-    if(cfg.boxes||cfg.health||cfg.head||cfg.skeleton)for(const actor of targets)drawActor(packet,actor,rect,cfg);
+    if(cfg.boxes||cfg.health||cfg.head||cfg.skeleton||cfg.tracers||cfg.names||cfg.distance)for(const actor of targets)drawActor(packet,actor,rect,cfg);
+    if(cfg.offscreen)for(const actor of targets)if(actor.visible===true)drawOffscreenArrow(packet,actor,rect,cfg);
+    if(cfg.pulse)drawTargetPulse(packet,rect,cfg);
     runAimAssist(packet,cfg);
     fireTriggerbot(packet,cfg,now);
     statusText=`ESP live · ${targets.length} target${targets.length===1?'':'s'} · aim ${cfg.aimEnabled?(cfg.aimKey==='None'?'AUTO':cfg.aimKey.replace('AltLeft','Left Alt')):'OFF'} · trigger ${cfg.triggerbot?'ON':'OFF'}`;

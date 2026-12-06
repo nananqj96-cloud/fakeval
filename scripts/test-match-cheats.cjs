@@ -2,6 +2,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
+const source=fs.readFileSync(require('node:path').join(__dirname,'../app/match-cheats.js'),'utf8');
+const visualList=source.match(/menu\.querySelector\('\.amc-toggles'\)\.innerHTML=(\[\['boxes'.*?\]\])\.map/s)?.[1];
+assert(visualList,'Visuals tab has an explicit feature list');
+assert.deepEqual([...visualList.matchAll(/\['([^']+)'/g)].map(match=>match[1]),['boxes','head','skeleton','health','circle','tracers','names','distance','offscreen','pulse'],'Visuals tab exposes exactly ten implemented features');
 const listeners = new Map();
 const storage = new Map();
 let nativeToggle;

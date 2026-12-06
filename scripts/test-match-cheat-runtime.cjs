@@ -7,10 +7,10 @@ const listeners=new Map();
 const frames=new Map();
 let nextFrame=0;
 let now=1000;
-const drawCalls={boxes:0,circles:0,moves:0,downs:0,ups:0,segments:0,moveDeltas:[]};
+const drawCalls={boxes:0,circles:0,moves:0,downs:0,ups:0,segments:0,fills:0,texts:0,moveDeltas:[]};
 const context2d={
   setTransform(){},clearRect(){},beginPath(){},arc(){drawCalls.circles++},ellipse(){drawCalls.circles++},strokeRect(){drawCalls.boxes++},
-  fillRect(){},fill(){},moveTo(){},lineTo(){drawCalls.segments++},stroke(){},
+  fillRect(){},fill(){drawCalls.fills++},moveTo(){},lineTo(){drawCalls.segments++},stroke(){},closePath(){},fillText(){drawCalls.texts++},strokeText(){},
 };
 const canvas={
   className:'al-stage-canvas',isConnected:true,width:800,height:600,style:{},
@@ -26,7 +26,7 @@ const document={
   dispatchEvent(event){if(event.type==='mousemove'||event.type==='pointerrawupdate'){drawCalls.moves++;drawCalls.moveDeltas.push([event.movementX,event.movementY]);}return true;},
   exitPointerLock(){this.pointerLockElement=null;},
 };
-const cheatSettings={head:true,skeleton:true,health:true,boxes:true,aimEnabled:true,silentAim:false,triggerbot:true,triggerTolerance:.45,triggerDelay:180,mode:'Snappy',smooth:6,fov:12,circle:true,aimKey:'None',colors:{},rainbow:{}};
+const cheatSettings={head:true,skeleton:true,health:true,boxes:true,tracers:false,names:false,distance:false,offscreen:false,pulse:false,aimEnabled:true,silentAim:false,triggerbot:true,triggerTolerance:.45,triggerDelay:180,mode:'Snappy',smooth:6,fov:12,circle:true,aimKey:'None',colors:{},rainbow:{}};
 const window={
   devicePixelRatio:1,onpointerrawupdate:null,
   __aimMatchCheats:{settings:()=>cheatSettings},
@@ -142,4 +142,13 @@ stepFrame();
 assert.equal(drawCalls.downs,4,'triggerbot can click a later valid target');
 window.dispatchEvent(new Event('blur'));
 assert.equal(drawCalls.ups,4,'window focus loss releases a held trigger immediately');
-console.log('Training cheat runtime tests passed (ESP, aim assist, triggerbot).');
+// The five added Visuals-tab features each produce a real overlay primitive.
+cheatSettings.aimEnabled=false;cheatSettings.triggerbot=false;cheatSettings.tracers=true;cheatSettings.names=true;cheatSettings.distance=true;cheatSettings.offscreen=true;cheatSettings.pulse=true;cheatSettings.head=false;cheatSettings.skeleton=false;cheatSettings.circle=false;now+=100;
+const beforeVisuals={segments:drawCalls.segments,texts:drawCalls.texts,fills:drawCalls.fills,circles:drawCalls.circles};
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:8,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'center',name:'CENTER',alive:true,visible:true,position:{x:0,y:0,z:-10}},{id:'edge',name:'EDGE',alive:true,visible:true,position:{x:30,y:0,z:-10}}]}}));
+stepFrame();
+assert(drawCalls.segments>=beforeVisuals.segments+2,'tracer lines draw from the local screen edge to targets');
+assert(drawCalls.texts>=beforeVisuals.texts+2,'name and distance labels render for actors');
+assert(drawCalls.fills>beforeVisuals.fills,'off-screen arrows render for a live off-screen target');
+assert(drawCalls.circles>beforeVisuals.circles,'target pulse ring animates around the closest visible target');
+console.log('Training cheat runtime tests passed (ESP, aim assist, triggerbot, and 10 visual features).');

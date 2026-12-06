@@ -20,6 +20,6 @@ export function mapCheatActors(actors,canSeeTarget,view=null,headPointFor=null){
   if(actor.visible===true&&inFront&&typeof canSeeTarget==='function'){
    try{visible=canSeeTarget(head)===true}catch{}
   }
-  return{id:actor.id??actor.actorId??(actor.templateId!=null?`${actor.templateId}:${index}`:`actor:${index}`),bornTick:finiteOrNull(actor.bornTick),templateId:actor.templateId,team:actor.team??actor.teamId,alive:actor.alive!==false,visible,isPlayer:actor.isPlayer===true,position,offset,headPosition:exactHead,health:finiteOrNull(actor.health),maxHealth:finiteOrNull(actor.maxHealth),height:rawHeight,headHeight:rawHead,scale,yaw:finiteOrNull(actor.yaw??actor.rotation?.y)};
+  return{id:actor.id??actor.actorId??(actor.templateId!=null?`${actor.templateId}:${index}`:`actor:${index}`),bornTick:finiteOrNull(actor.bornTick),templateId:actor.templateId,name:typeof actor.name==='string'?actor.name:typeof actor.templateId==='string'?actor.templateId:null,team:actor.team??actor.teamId,alive:actor.alive!==false,visible,isPlayer:actor.isPlayer===true,position,offset,headPosition:exactHead,health:finiteOrNull(actor.health),maxHealth:finiteOrNull(actor.maxHealth),height:rawHeight,headHeight:rawHead,scale,yaw:finiteOrNull(actor.yaw??actor.rotation?.y)};
  });
 }

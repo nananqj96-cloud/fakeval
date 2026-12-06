@@ -86,7 +86,7 @@ jobs:
         run: npm ci
         working-directory: app
 
-      - name: Test cheat panel and trigger/ESP runtime
+      - name: Test Ghostyy panel and visual runtime
         run: |
           node ../scripts/test-match-cheats.cjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -116,21 +116,29 @@ jobs:
         run: npm run check
         working-directory: app
 
-      - name: Build Windows installer
-        run: npm run prebuild; npx electron-builder --win nsis
-        working-directory: app
-
-      - name: Generate installer checksum
+      - name: Build Windows portable EXE and installer
         shell: pwsh
         run: |
+          npm run prebuild
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win portable nsis
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        working-directory: app
+
+      - name: Generate EXE checksums
+        shell: pwsh
+        run: |
+          Get-FileHash app/dist/openVaim.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim.exe" } | Set-Content app/dist/openVaim-portable.sha256
           Get-FileHash app/dist/openVaim-Setup.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  openVaim-Setup.exe" } | Set-Content app/dist/openVaim-installer.sha256
 
-      - name: Upload Windows installer
+      - name: Upload Windows EXEs
         uses: actions/upload-artifact@v4
         with:
-          name: openVaim-1.5.1-Ghostyy-installer-Windows
+          name: openVaim-1.5.1-Ghostyy-Windows-EXEs
           path: |
+            app/dist/openVaim.exe
             app/dist/openVaim-Setup.exe
+            app/dist/openVaim-portable.sha256
             app/dist/openVaim-installer.sha256
           if-no-files-found: error
           compression-level: 0

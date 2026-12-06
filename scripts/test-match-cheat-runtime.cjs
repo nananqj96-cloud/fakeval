@@ -7,10 +7,10 @@ const listeners=new Map();
 const frames=new Map();
 let nextFrame=0;
 let now=1000;
-const drawCalls={boxes:0,circles:0,moves:0,downs:0,ups:0,segments:0,fills:0,texts:0,moveDeltas:[]};
+const drawCalls={boxes:0,circles:0,moves:0,downs:0,ups:0,segments:0,fills:0,texts:0,labels:[],moveDeltas:[]};
 const context2d={
-  setTransform(){},clearRect(){},beginPath(){},arc(){drawCalls.circles++},ellipse(){drawCalls.circles++},strokeRect(){drawCalls.boxes++},
-  fillRect(){},fill(){drawCalls.fills++},moveTo(){},lineTo(){drawCalls.segments++},stroke(){},closePath(){},fillText(){drawCalls.texts++},strokeText(){},
+  setTransform(){},clearRect(){},save(){},restore(){},beginPath(){},arc(){drawCalls.circles++},ellipse(){drawCalls.circles++},strokeRect(){drawCalls.boxes++},
+  fillRect(){drawCalls.fills++},createRadialGradient(){return{addColorStop(){}}},fill(){drawCalls.fills++},moveTo(){drawCalls.segments++},lineTo(){drawCalls.segments++},stroke(){},closePath(){},fillText(text){drawCalls.texts++;drawCalls.labels.push(String(text));},strokeText(){},
 };
 const canvas={
   className:'al-stage-canvas',isConnected:true,width:800,height:600,style:{},
@@ -26,7 +26,7 @@ const document={
   dispatchEvent(event){if(event.type==='mousemove'||event.type==='pointerrawupdate'){drawCalls.moves++;drawCalls.moveDeltas.push([event.movementX,event.movementY]);}return true;},
   exitPointerLock(){this.pointerLockElement=null;},
 };
-const cheatSettings={head:true,skeleton:true,health:true,boxes:true,tracers:false,names:false,distance:false,offscreen:false,pulse:false,aimEnabled:true,silentAim:false,triggerbot:true,triggerTolerance:.45,triggerDelay:180,mode:'Snappy',smooth:6,fov:12,circle:true,aimKey:'None',colors:{},rainbow:{}};
+const cheatSettings={reticle:true,dynamicReticle:true,hitmarker:true,damageNumbers:true,viewmodelGlow:false,viewmodelTint:false,colorGradeEnabled:false,vignetteEnabled:true,scanlines:true,lowHealthPulse:true,prismEdges:true,vhsGlitch:true,particleField:true,velocityStreaks:true,headingCompass:true,speedometer:true,hitFlash:true,killstreak:true,shotShockwave:true,hudFrame:true,reticleStyle:'Cross',reticleSize:7,reticleGap:4,reticleColor:'#fff',colorGrade:'Warm',vignette:.35,prismStrength:.4,glitchIntensity:.7,particleTheme:'Aurora',frameStyle:'Cyber',aimEnabled:true,silentAim:false,triggerbot:true,triggerTolerance:.45,triggerDelay:180,mode:'Snappy',smooth:6,fov:12,aimKey:'None'};
 const window={
   devicePixelRatio:1,onpointerrawupdate:null,
   __aimMatchCheats:{settings:()=>cheatSettings},
@@ -47,13 +47,16 @@ const scope={
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../app/match-cheat-runtime.js'),'utf8'),scope,{filename:'match-cheat-runtime.js'});
 window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{
   tick:1,phase:'running',fov:103,sensitivity:.00061,
-  player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},
+  player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65,health:100},
   actors:[{id:'bot-1',alive:true,visible:true,position:{x:1.2,y:0,z:-10},headPosition:{x:1.2,y:2.3,z:-10},health:100,maxHealth:100}],
 }}));
 stepFrame();
-assert(drawCalls.boxes>0,'ESP draws a box when optional actor height fields are absent');
-assert(drawCalls.segments>=12,'skeleton ESP draws connected limbs rather than a short center line');
-assert(drawCalls.circles>0,'FOV ring is visible');
+assert(drawCalls.segments>=4,'custom reticle is drawn in the center of the view');
+assert(drawCalls.fills>0,'scanlines, vignette, and low-health pulse draw screen effects');
+assert(drawCalls.boxes>=2,'compass and speedometer render framed HUD panels');
+assert(drawCalls.labels.includes('MOTION'),'speedometer displays live movement telemetry');
+assert(drawCalls.labels.some(label=>['N','NE','E','SE','S','SW','W','NW'].includes(label)),'heading compass renders cardinal directions');
+assert(drawCalls.circles>=46,'ambient particle field animates dozens of floating lights');
 assert(drawCalls.moves>0,'automatic aim assist injects local look movement toward an explicitly visible bot');
 assert(drawCalls.moveDeltas.at(-1)[1]<-10,'non-silent aim uses the supplied exact simulation head point instead of the lower fallback point');
 const flick=drawCalls.moveDeltas.at(-1)[0],fullSnap=Math.atan2(1.2,10)/.00061;
@@ -84,7 +87,7 @@ assert.equal(localMesh.material.wireframe,false,'disabling model effects restore
 
 // Silent mode suppresses view/cursor movement while the local game hook redirects the shot.
 cheatSettings.silentAim=true;
-const circlesBeforeBareSkeleton=drawCalls.circles;cheatSettings.head=false;cheatSettings.circle=false;
+const segmentsBeforeReticle=drawCalls.segments;
 const movesBeforeSilent=drawCalls.moves;
 // A centered target fires through the local training canvas only when the triggerbot is enabled.
 now+=100;
@@ -95,7 +98,7 @@ window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{
 }}));
 stepFrame();
 assert.equal(drawCalls.moves,movesBeforeSilent,'silent aim does not move the view or inject cursor input');
-assert.equal(drawCalls.circles,circlesBeforeBareSkeleton,'skeleton draws clean bones without joint dots or a head marker');
+assert(drawCalls.segments>segmentsBeforeReticle,'reticle remains available without target overlays');
 assert.equal(drawCalls.downs,1,'triggerbot sends a primary-button down event at a centered target');
 assert.equal(timers.length,1,'triggerbot schedules a failsafe button-up');
 timers[0].callback();
@@ -142,13 +145,26 @@ stepFrame();
 assert.equal(drawCalls.downs,4,'triggerbot can click a later valid target');
 window.dispatchEvent(new Event('blur'));
 assert.equal(drawCalls.ups,4,'window focus loss releases a held trigger immediately');
-// The five added Visuals-tab features each produce a real overlay primitive.
-cheatSettings.aimEnabled=false;cheatSettings.triggerbot=false;cheatSettings.tracers=true;cheatSettings.names=true;cheatSettings.distance=true;cheatSettings.offscreen=true;cheatSettings.pulse=true;cheatSettings.head=false;cheatSettings.skeleton=false;cheatSettings.circle=false;now+=100;
-const beforeVisuals={segments:drawCalls.segments,texts:drawCalls.texts,fills:drawCalls.fills,circles:drawCalls.circles};
-window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:8,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65},actors:[{id:'center',name:'CENTER',alive:true,visible:true,position:{x:0,y:0,z:-10}},{id:'edge',name:'EDGE',alive:true,visible:true,position:{x:30,y:0,z:-10}}]}}));
-stepFrame();
-assert(drawCalls.segments>=beforeVisuals.segments+2,'tracer lines draw from the local screen edge to targets');
-assert(drawCalls.texts>=beforeVisuals.texts+2,'name and distance labels render for actors');
-assert(drawCalls.fills>beforeVisuals.fills,'off-screen arrows render for a live off-screen target');
-assert(drawCalls.circles>beforeVisuals.circles,'target pulse ring animates around the closest visible target');
-console.log('Training cheat runtime tests passed (ESP, aim assist, triggerbot, and 10 visual features).');
+// Damage feedback is driven by observed simulation health changes, not target overlays.
+cheatSettings.aimEnabled=false;cheatSettings.triggerbot=false;now+=100;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:8,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65,health:20},actors:[{id:'feedback',alive:true,visible:true,position:{x:0,y:0,z:-10},health:100,maxHealth:100}]}}));stepFrame();
+const beforeDamageText=drawCalls.texts;now+=40;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:9,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:0,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65,health:20},actors:[{id:'feedback',alive:true,visible:true,position:{x:0,y:0,z:-10},health:76,maxHealth:100}]}}));stepFrame();
+assert(drawCalls.texts>beforeDamageText,'floating damage numbers reflect confirmed health loss');
+cheatSettings.colorGradeEnabled=true;now+=50;stepFrame();
+assert.match(canvas.style.filter,/sepia/,'selected color-grade preset applies to the rendered canvas');
+cheatSettings.colorGradeEnabled=false;now+=50;stepFrame();
+assert.equal(canvas.style.filter,'','disabling color grade restores the original canvas filter');
+// New visual pack reacts to actual movement, shots, player damage, and confirmed eliminations.
+const circlesBeforeShot=drawCalls.circles;window.dispatchEvent(new FakeMouseEvent('mousedown',{button:0}));now+=40;stepFrame();
+assert(drawCalls.circles>circlesBeforeShot,'shot shockwave expands from the reticle after a shot');
+const segmentsBeforeMove=drawCalls.segments;now+=100;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:10,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:1,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65,health:20},actors:[{id:'feedback',alive:true,visible:true,position:{x:0,y:0,z:-10},health:76,maxHealth:100}]}}));stepFrame();
+assert(drawCalls.segments>segmentsBeforeMove,'velocity streaks activate from observed player movement');
+const beforeKillLabels=drawCalls.labels.length;now+=40;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:11,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:1.1,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65,health:20},actors:[{id:'feedback',alive:false,visible:true,position:{x:0,y:0,z:-10},health:0,maxHealth:100}]}}));stepFrame();
+assert(drawCalls.labels.slice(beforeKillLabels).some(label=>label.includes('ELIMINATION')),'killstreak HUD celebrates a confirmed simulation elimination');
+const fillsBeforeDamage=drawCalls.fills;now+=40;
+window.dispatchEvent(new CustomEvent('aim-cheat-snapshot',{detail:{tick:12,phase:'running',fov:103,sensitivity:.00061,player:{id:'player',position:{x:1.2,y:0,z:0},yaw:0,pitch:0,eyeHeight:1.65,health:12},actors:[]}}));stepFrame();
+assert(drawCalls.fills>fillsBeforeDamage,'damage flash reacts to a confirmed player health drop');
+console.log('Training cheat runtime tests passed (20 visual effects, aim assist, and triggerbot).');

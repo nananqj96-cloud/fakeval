@@ -1,11 +1,11 @@
-# Reaver Karambit asset attribution
+# Reaver Karambit recreation and attribution
 
-The **Reaver Karambit** option uses a community-made model by **Sherwin**, supplied as a Blender file and texture maps. It is not a Riot Games export or an official Riot source asset.
+The Reaver-style melee option credits Sherwin's community model and retains the source files under `app/site/aim-viewmodel/reaver-karambit-sherwin-source.*`.
 
 - Source: [Sketchfab — Reaver Karambit](https://sketchfab.com/3d-models/reaver-karambit-2e09b27732ff485e97e3f30094af516d)
-- License: Sketchfab lists the model as **CC Attribution (CC BY 4.0)**. Credit Sherwin and retain this notice when redistributing the model or its derived mesh.
-- Textures: the runtime materials use the supplied blade, holder albedo/normal/roughness/metallic, and grip maps. They are not generated or recolored stock textures.
-- Animations: the existing Champions 2021 Karambit equip, attacks, heavy attack, and inspect clips are reused, as requested.
-- Effects: the dark-violet smoke, rune-like accents, and slash trail are original visual recreations inspired by Reaver references; they are not extracted Riot effect files.
+- License: CC BY 4.0. Keep Sherwin's credit and this notice when redistributing the source files or derived materials.
+- Runtime mesh: the supplied mesh rendered as a flat, malformed silhouette in the game. The runtime now uses the existing Champions 2021 Karambit mesh and compatible first-person rig as a clean karambit base; it is not presented as Sherwin's runtime geometry.
+- Runtime finish: a dark steel/crimson Reaver-style recolor with surface maps from the bundled karambit asset, plus custom animated rune and slash effects. These effects are original recreations, not Riot assets.
+- Animation: the existing Champions 2021 Karambit equip, attacks, heavy attack, and inspect clips remain in use.
 
-The collection preview is a small orthographic render of the supplied mesh with its supplied color maps. Runtime model and texture files live in `app/site/aim-viewmodel/reaver-karambit*`.
+The source mesh remains preserved for attribution and reference. Runtime assets are `reaver-karambit.json`, `reaver-karambit.bin`, and `reaver-karambit-finish.png`.

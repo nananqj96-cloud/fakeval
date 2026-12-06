@@ -169,7 +169,7 @@
     ].flatMap(([color, label]) => {
       const id = 'vct-2026-sigil-' + color;
       return [[id, 'VCT 2026 Sigil (' + label + ')'], [id + '-mvp', 'VCT 2026 Sigil (' + label + ' MVP)']];
-    })]){const b=document.createElement('button');b.type='button';b.textContent=label;if(id==='reaver-karambit')b.title='Community model by Sherwin (CC BY 4.0); Champions 2021 Karambit animations reused.';b.dataset.melee=id;b.setAttribute('role','radio');const active=window.__aimMeleeSkin===id;b.classList.toggle('is-active',active);b.setAttribute('aria-checked',String(active));b.onclick=()=>{localStorage.setItem('es-melee-skin',id);window.__aimMeleeSkin=id;for(const item of row.querySelectorAll('button')){const on=item===b;item.classList.toggle('is-active',on);item.setAttribute('aria-checked',String(on));}};row.lastChild.append(b);}anchor.after(row);
+    })]){const b=document.createElement('button');b.type='button';b.textContent=label;if(id==='reaver-karambit')b.title='Reaver finish recreation. Sherwin community source (CC BY 4.0) credited; Champions 2021 Karambit mesh and animations used for a clean, properly modeled silhouette.';b.dataset.melee=id;b.setAttribute('role','radio');const active=window.__aimMeleeSkin===id;b.classList.toggle('is-active',active);b.setAttribute('aria-checked',String(active));b.onclick=()=>{localStorage.setItem('es-melee-skin',id);window.__aimMeleeSkin=id;for(const item of row.querySelectorAll('button')){const on=item===b;item.classList.toggle('is-active',on);item.setAttribute('aria-checked',String(on));}};row.lastChild.append(b);}anchor.after(row);
   }
   function addPhantomChoice() {
     const anchor=document.querySelector('.es-vandal-row');if(!anchor||document.querySelector('.es-phantom-row'))return;

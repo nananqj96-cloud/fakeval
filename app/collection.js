@@ -71,7 +71,7 @@
         ];
       }),
       { id: "half-life-crowbar", name: "Half Life Crowbar" },
-      { id: "reaver-karambit", name: "Reaver Karambit", attribution: "Community model by Sherwin · CC BY 4.0", sourceUrl: "https://sketchfab.com/3d-models/reaver-karambit-2e09b27732ff485e97e3f30094af516d" },
+      { id: "reaver-karambit", name: "Reaver Karambit", attribution: "Reaver finish recreation · Sherwin source credited (CC BY 4.0)", sourceUrl: "https://sketchfab.com/3d-models/reaver-karambit-2e09b27732ff485e97e3f30094af516d" },
       { id: "damascus-karambit", name: "Champions 2021 Karambit", family: "champions-2021-karambit", variant: "Normal" },
       { id: "champions-2021-karambit-mvp", name: "Champions 2021 Karambit", family: "champions-2021-karambit", variant: "MVP" },
     ] },

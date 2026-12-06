@@ -38,6 +38,11 @@ jobs:
             'app/site/aim-ui/collection/melee--reaver-karambit.webp',
             'app/site/aim-viewmodel/reaver-karambit.json',
             'app/site/aim-viewmodel/reaver-karambit.bin',
+            'app/site/aim-viewmodel/reaver-karambit-sherwin-source.bin',
+            'app/site/aim-viewmodel/reaver-karambit-sherwin-source.json',
+            'app/site/aim-viewmodel/reaver-karambit-finish.png',
+            'app/site/aim-viewmodel/reaver-karambit-roughness.png',
+            'app/site/aim-viewmodel/reaver-karambit-metallic.png',
             'app/site/aim-viewmodel/reaver-karambit-vfx.mjs',
             'app/site/aim-viewmodel/reaver-karambit-blade.png',
             'app/site/aim-viewmodel/reaver-karambit-grip.png',
@@ -54,6 +59,7 @@ jobs:
             'app/site/local/aim-selection.mjs',
             'app/site/local/threaded-game-bridge.mjs',
             'app/site/aim-ui/scenario-loading.mjs',
+            'scripts/test-reaver-karambit-asset.cjs',
             'scripts/test-match-cheats.cjs',
             'scripts/test-match-cheat-runtime.cjs',
             'scripts/test-match-cheat-render.cjs',
@@ -100,6 +106,10 @@ jobs:
 
       - name: Install desktop build dependencies
         run: npm ci
+        working-directory: app
+
+      - name: Test Reaver Karambit mesh and materials
+        run: node ../scripts/test-reaver-karambit-asset.cjs
         working-directory: app
 
       - name: Test Ghostyy panel and visual runtime

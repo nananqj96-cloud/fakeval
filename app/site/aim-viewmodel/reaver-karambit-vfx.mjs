@@ -47,7 +47,7 @@ export function createReaverKarambitVfx(manifest, gun) {
         float runeBranch=1.0-smoothstep(.055,.10,abs(abs(vReaverLocalPosition.x)-(.28+abs(sin(vReaverLocalPosition.z*1.15))*.5)));
         float reaverGlyph=runeBeat*max(runeSpine,runeBranch)*smoothstep(2.0,5.0,vReaverLocalPosition.z);
         float runePulse=.45+.55*(.5+.5*sin(reaverRuneTime*2.2+vReaverLocalPosition.z*1.8));
-        diffuseColor.rgb+=vec3(.12,.025,.27)*reaverGlyph*runePulse*(.48+.52*reaverRuneActivity);`);
+        diffuseColor.rgb+=vec3(.34,.018,.075)*reaverGlyph*runePulse*(.7+.9*reaverRuneActivity);`);
     };
     material.customProgramCacheKey = () => `reaver-karambit-runes-v1:${index}`;
     material.needsUpdate = true;
@@ -55,8 +55,8 @@ export function createReaverKarambitVfx(manifest, gun) {
   }
   const shells = [];
   const shellSpecs = [
-    { spread: 2.2, opacity: .13, color: [0.12, 0.035, 0.23] },
-    { spread: 1.0, opacity: .2, color: [0.24, 0.065, 0.43] },
+    { spread: 2.2, opacity: .26, color: [0.13, 0.018, 0.055] },
+    { spread: 1.0, opacity: .38, color: [0.31, 0.025, 0.11] },
   ];
 
   for (let layer = 0; layer < shellSpecs.length; layer++) {
@@ -120,8 +120,8 @@ export function createReaverKarambitVfx(manifest, gun) {
     vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader: `varying vec2 vUv;uniform float reaverActivity;uniform float reaverTime;
       void main(){float edge=pow(max(0.0,sin(3.14159265*vUv.x)),.65);float width=pow(abs(vUv.y-.5)*2.0,1.8);
-      float alpha=edge*(1.0-width)*(.12+.34*reaverActivity);float flicker=.82+.18*sin(reaverTime*18.0+vUv.x*42.0);
-      gl_FragColor=vec4(.25*flicker,.045*flicker,.52*flicker,alpha);}`,
+      float alpha=edge*(1.0-width)*(.24+.58*reaverActivity);float flicker=.82+.18*sin(reaverTime*18.0+vUv.x*42.0);
+      gl_FragColor=vec4(.72*flicker,.055*flicker,.19*flicker,alpha);}`,
   });
   const slash = new Mesh(slashGeometry, slashMaterial);
   slash.name = 'reaver-karambit:slash-trail'; slash.frustumCulled = false; slash.visible = false; gun.add(slash);
